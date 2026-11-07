@@ -5,6 +5,10 @@ ROLE: hand-written, like _extension.yml beside it. Named as `include-after-body`
 KEY CONSTRAINTS:
   - It MOVES Quarto's own element and never builds a second one. The click handler, the `alternate`
     class and the whole stylesheet-swapping machinery stay Quarto's; only the node's home changes.
+  - Its home is the head of the folding band that txtheme-toc.html builds, when that exists; the
+    head of the column otherwise, from where that script picks it up. In a BOOK, Quarto puts the
+    switch beside the book's title, in the sidebar: it takes the same sun and moon as a séance's,
+    on a line of its own under the title.
   - It runs on DOMContentLoaded AND on load, and is idempotent. Quarto creates the switch in its own
     DOMContentLoaded handler, and nothing says whose handler runs first; `load` is the pass that
     cannot be too early.
@@ -13,26 +17,50 @@ WARNING: `top-right` is removed on purpose. Quarto styles that class at (0,3,2) 
   is what lets txtheme style the switch at all.
 See: inst/prose/prose.scss, section "the light/dark switch".
 -->
+<style>
+  /* The book's switch, under the title: not sticky (the sidebar is), aligned with the title.
+   * WARNING: `#quarto-sidebar` in every rule -- Quarto paints its own glyph on this element with
+   *   rules of (0,3,1), which the (0,2,1) mask rules of the prose stylesheet would lose to; and
+   *   the sidebar's link colour would make it grey, where a page's switch wears the accent.    */
+  #quarto-sidebar .txtheme-toggle--sidebar { position: static; margin: 0.55rem 0 0 0;
+                                             color: var(--highlight, currentColor); }
+  #quarto-sidebar .txtheme-toggle--sidebar .bi::before { background-image: none; }
+</style>
 <script>
   (function () {
     function place() {
       var t = document.querySelector(".quarto-color-scheme-toggle");
       if (t === null || t.classList.contains("txtheme-toggle")) return;
-      /* `top-right` is the FLOATING switch, the one a standalone document gets. A book or a website
-         puts its own in the navbar, where it is already visible and already placed: leave it. */
+      var label = window.getComputedStyle(document.documentElement)
+        .getPropertyValue("--txtheme-toggle-title").trim().replace(/^"|"$/g, "");
+
+      /* A book: the switch beside the title, in the sidebar's head, goes under the title. */
+      var bookSide = t.closest && t.closest("#quarto-sidebar");
+      if (bookSide) {
+        var tools = t.parentNode, title = bookSide.querySelector(".sidebar-title");
+        t.classList.add("txtheme-toggle", "txtheme-toggle--sidebar");
+        if (label) { t.setAttribute("title", label); t.setAttribute("aria-label", label); }
+        if (title) title.parentNode.insertBefore(t, title.nextSibling);
+        if (tools && tools.classList.contains("sidebar-tools-main") && !tools.children.length)
+          tools.parentNode.removeChild(tools);
+        return;
+      }
+      /* `top-right` is the FLOATING switch, the one a standalone document gets. A website puts its
+         own in the navbar, where it is already visible and already placed: leave it. */
       if (!t.classList.contains("top-right")) return;
       t.classList.add("txtheme-toggle");
       t.classList.remove("top-right");
-
-      var label = window.getComputedStyle(document.documentElement)
-        .getPropertyValue("--txtheme-toggle-title").trim().replace(/^"|"$/g, "");
       if (label) { t.setAttribute("title", label); t.setAttribute("aria-label", label); }
 
       /* The head of the table-of-contents column: sticky, and on the reader's own right margin.
          Without that column -- toc: false, or a narrow screen -- it floats instead. */
       var side = document.getElementById("quarto-margin-sidebar");
-      if (side) { side.insertBefore(t, side.firstChild); }
-      else      { t.classList.add("txtheme-toggle--floating"); }
+      /* The head of the folding band (txtheme-toc.html), when it is already built; otherwise the
+         head of the column, from where that script picks it up. Either order ends the same. */
+      var head = side && side.querySelector(".txtheme-toc-head");
+      if (head)      { head.appendChild(t); }
+      else if (side) { side.insertBefore(t, side.firstChild); }
+      else           { t.classList.add("txtheme-toggle--floating"); }
     }
     window.document.addEventListener("DOMContentLoaded", place);
     window.addEventListener("load", place);

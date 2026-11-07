@@ -1,0 +1,63 @@
+<!--
+PURPOSE: the light/dark mode of a presentation (`format: txtheme-revealjs`) -- decide it before the
+  first paint, and give the reader a switch that remembers it.
+ROLE: `include-in-header` of the revealjs format. It sets `data-theme` on <html>, the hook that
+  txtheme-reveal.scss, txtheme-annotations.css and tabxplor's tab_css(theme = "auto") all read, and,
+  once the body exists, `quarto-dark` or `quarto-light` on it (Quarto stamps `quarto-light` there
+  whatever the mode, which a tabxplor table would obey), then adds the sun/moon button.
+KEY CONSTRAINTS:
+  - The SAME key as a course page, `txtheme.scheme` (txtheme-scheme.html): a mode belongs to the
+    person, not to a page, so a choice made on a séance holds on its projected correction.
+  - Nothing stored: `prefers-color-scheme`, as a course page does. Where nothing can be stored (Safari
+    on a local file), the system preference applies at every opening.
+  - In the head, and before reveal.js: the attribute must be on <html> before a line is painted, or
+    a dark reader sees a white flash on every opening.
+See: dev/design.md section 8.5.
+-->
+<script>
+(function () {
+  "use strict";
+  var KEY = "txtheme.scheme", root = document.documentElement, store = null;
+  try {
+    window.localStorage.setItem("txtheme.probe", "1");
+    window.localStorage.removeItem("txtheme.probe");
+    store = window.localStorage;
+  } catch (e) { store = null; }
+  function saved() { try { return store ? store.getItem(KEY) : null; } catch (e) { return null; } }
+  function system() {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  var button = null;
+  function apply(mode, remember) {
+    root.setAttribute("data-theme", mode);
+    // Quarto stamps a presentation's <body> `quarto-light` whatever the mode, and tabxplor's
+    // stylesheet reads body.quarto-light before [data-theme]: the body says the mode too.
+    if (document.body) {
+      document.body.classList.toggle("quarto-dark", mode === "dark");
+      document.body.classList.toggle("quarto-light", mode !== "dark");
+    }
+    if (button) {
+      button.classList.toggle("alternate", mode === "dark");
+      button.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+    }
+    if (remember && store) { try { store.setItem(KEY, mode); } catch (e) { /* full or refused */ } }
+  }
+  var first = saved();
+  apply(first === "dark" || first === "light" ? first : system(), false);
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var fr = (root.getAttribute("lang") || "").slice(0, 2) === "fr";
+    button = document.createElement("button");
+    button.type = "button";
+    button.className = "txtheme-reveal-toggle";
+    button.title = fr ? "Mode clair et mode sombre" : "Light and dark mode";
+    button.setAttribute("aria-label", button.title);
+    button.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
+    });
+    document.body.appendChild(button);
+    apply(root.getAttribute("data-theme"), false);
+  });
+})();
+</script>

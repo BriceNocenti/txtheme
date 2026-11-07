@@ -108,8 +108,13 @@
 # Which convention this page uses to say what mode it is in, and what it says. "" means the page
 # has no such hook: its stylesheet answers prefers-color-scheme directly, and the emulation above
 # is the whole story.
+# WARNING: `data-theme` on <html> is read FIRST. A txtheme presentation sets it, and Quarto also
+#   stamps its revealjs <body> `quarto-light` whatever the mode: read in the other order, every
+#   dark presentation reports light.
 .TX_MODE_JS <- paste0(
   "(function () {",
+  "  var r = document.documentElement.getAttribute(\"data-theme\");",
+  "  if (r === \"dark\" || r === \"light\") return r;",
   "  var c = document.body ? document.body.classList : null;",
   "  if (c && (c.contains(\"quarto-dark\") || c.contains(\"quarto-light\")))",
   "    return c.contains(\"quarto-dark\") ? \"dark\" : \"light\";",
@@ -232,12 +237,18 @@
 # WARNING: a very large shot is refused by the browser, not by a constant we could check first. The
 #   limit is on total pixels, not on either side: 799 x 47478 and 1598 x 94956 both succeed, while
 #   3196 x 189912 fails. So the refusal is caught and translated rather than predicted.
+# WARNING: captureBeyondViewport only when the box leaves the window. It works by RESIZING the
+#   viewport for the shot, and a page that lays itself out on resize answers: reveal.js goes back to
+#   its first slide, so every slide of a presentation came out as the first one.
 .tx_shot <- function(b, box, scale, file) {
   ratio <- .tx_eval(b, "window.devicePixelRatio")
+  vp <- .tx_eval(b, "[window.scrollX, window.scrollY, window.innerWidth, window.innerHeight]")
+  beyond <- box$x < vp[[1]] || box$y < vp[[2]] ||
+    box$x + box$w > vp[[1]] + vp[[3]] || box$y + box$h > vp[[2]] + vp[[4]]
   # captureBeyondViewport is what lets the clip sit below the fold, and be taller than the window.
   img <- tryCatch(
     b$Page$captureScreenshot(
-      format = "png", fromSurface = TRUE, captureBeyondViewport = TRUE, timeout_ = 60,
+      format = "png", fromSurface = TRUE, captureBeyondViewport = beyond, timeout_ = 60,
       clip = list(x = box$x, y = box$y, width = box$w, height = box$h, scale = scale / ratio)),
     error = function(e)
       stop(sprintf(paste("the browser refused a shot of %d x %d px at scale %s.",
@@ -259,7 +270,7 @@
 #'
 #' The mode is imposed through `prefers-color-scheme` and then verified against whatever hook the
 #' page uses to record it (`body.quarto-dark` for a Quarto page, `data-bs-theme` for a Bootstrap or
-#' pkgdown one). A page that ends up in the other mode stops the call rather than returning a
+#' pkgdown one, `data-theme` on `<html>` for a txtheme presentation). A page that ends up in the other mode stops the call rather than returning a
 #' plausible-looking picture of the wrong thing.
 #'
 #' The page is driven only after its `load` event, because that is when a Quarto page finishes

@@ -26,7 +26,9 @@ test_that("every generated file says so on its first line, and every hand-writte
             "inst/pkgdown/BS5/assets/txtheme-at.js",
             "inst/pkgdown/BS5/templates/in-header.html", "_extensions/txtheme/_extension.yml",
             "_extensions/txtheme/txtheme-toggle.html", "_extensions/txtheme/txtheme-scheme.html",
-            "_extensions/txtheme/renvoi.lua", "_extensions/txtheme/liens.lua")
+            "_extensions/txtheme/renvoi.lua", "_extensions/txtheme/liens.lua",
+            "_extensions/txtheme/auteur.lua", "_extensions/txtheme/txtheme-toc.html",
+            "_extensions/txtheme/txtheme-reveal.html", "inst/reveal/reveal.scss")
   for (f in hand)
     expect_match(paste(readLines(file.path(src_root(), f), n = 3L), collapse = " "),
                  "PURPOSE", fixed = TRUE, info = f)
@@ -68,4 +70,23 @@ test_that("the brand file quotes every hex and names no colour after a role", {
   block <- y[seq(from, if (length(to)) to[1] - 1L else length(y))]
   expect_true(all(grepl(': "#[0-9A-Fa-f]{6}"$', block)))    # unquoted, `#` would open a comment
   expect_length(intersect(sub("^ +([a-z0-9-]+):.*$", "\\1", block), txtheme:::BRAND_ROLES), 0L)
+})
+
+# A presentation has ONE theme, so its two modes travel as custom properties: the light half on
+# :root, the dark half under the dark hooks -- and reveal.js's own --r-* among them, or the slide
+# background stays white in dark mode while every other colour turns.
+test_that("the reveal.js theme declares both modes as custom properties, reveal's own included", {
+  skip_without_source()
+  scss <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-reveal.scss"), warn = FALSE)
+  dark <- grep('[data-theme="dark"]', scss, fixed = TRUE)
+  expect_length(dark, 1L)
+  expect_true(any(grepl("^  --r-background-color: #21252b;$", scss[dark:length(scss)])))
+  expect_true(any(scss == "  --r-background-color: #FFFFFF;"))
+  expect_true(any(grepl("^\\$body-bg: #FFFFFF;$", scss)))
+  # no quoted data URL in the theme: Quarto's variable export stops on one
+  expect_false(any(grepl('url("data:', scss, fixed = TRUE)))
+  # the hand-written half is colourless: every colour there is a var()
+  hand <- readLines(file.path(src_root(), "inst/reveal/reveal.scss"), warn = FALSE)
+  hand <- hand[!grepl("^ ?[*/]|mask-image", hand)]
+  expect_false(any(grepl("#[0-9A-Fa-f]{6}\\b", hand)))
 })

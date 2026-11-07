@@ -297,3 +297,67 @@ emit_annotations_css <- function(prose) {
                        dark[differ], "}"),
     "", prose)
 }
+
+# --- the reveal.js theme --------------------------------------------------------------------------
+
+# A presentation (`format: txtheme-revealjs`) cannot swap two compiled stylesheets the way Quarto's
+# html format does: reveal.js has ONE theme. So the colours travel as CUSTOM PROPERTIES, declared
+# once per mode -- light on `:root`, dark under the same hooks every other txtheme stylesheet reads
+# (TX_DARK_HOOKS, of which a presentation uses `[data-theme="dark"]`, set on <html> by
+# txtheme-reveal.html) -- and the Sass variables carry the light half only, for whatever Quarto
+# derives at compile time.
+# DESIGN: reveal.js already paints through `--r-*` properties (background, text, headings, links),
+#   so the mode switch is a redefinition of those, not a second rule set; the `--tx-*` ones carry
+#   what reveal.js has no property for (the heading ladder, bold, code), and inst/reveal/reveal.scss,
+#   hand-written and colourless, says where each goes.
+TX_REVEAL_PROPS <- c(
+  "--r-background-color" = "page-bg", "--r-main-color" = "ink", "--r-heading-color" = "heading-fallback",
+  "--r-link-color" = "link", "--r-link-color-hover" = "link-hover")
+
+tx_reveal_vars <- function(mode = "light") {
+  slots <- c(tx_where(TX_SLOTS, "emit", "chrome"), tx_where(TX_SLOTS, "emit", "heading"),
+             tx_where(TX_SLOTS, "emit", "prose"))
+  own <- vapply(names(slots), function(n) {
+    v <- tx_value(slots[[n]], mode); if (is.na(v)) NA_character_ else sprintf("--tx-%s: %s;", n, v)
+  }, character(1), USE.NAMES = FALSE)
+  rev <- vapply(names(TX_REVEAL_PROPS), function(p) {
+    v <- tx_value(TX_SLOTS[[TX_REVEAL_PROPS[[p]]]], mode); if (is.na(v)) NA_character_ else sprintf("%s: %s;", p, v)
+  }, character(1), USE.NAMES = FALSE)
+  c(sprintf("color-scheme: %s;", mode), rev[!is.na(rev)], own[!is.na(own)], tx_chrome_css_vars(mode))
+}
+
+emit_reveal_scss <- function() {
+  defaults <- character(0)
+  sass <- c("$body-bg" = "page-bg", "$body-color" = "ink", "$link-color" = "link",
+            "$link-color-hover" = "link-hover", "$presentation-heading-color" = "heading-fallback",
+            "$code-block-bg" = "code-ground", "$code-color" = "inline-code-ink")
+  for (k in names(sass)) {
+    v <- tx_value(TX_SLOTS[[sass[[k]]]], "light")
+    if (!is.na(v)) defaults <- c(defaults, sprintf("%s: %s;", k, v))
+  }
+  defaults <- c(defaults,
+    '$font-family-sans-serif: "DejaVu Sans", Arial, Helvetica, sans-serif;',
+    "$presentation-heading-font: $font-family-sans-serif;")
+  dark <- if (tx_has_mode("dark")) c("", paste0(paste(TX_DARK_HOOKS, collapse = ", "), " {"),
+                                     paste0("  ", tx_reveal_vars("dark")), "}")
+  c(tx_banner(c("", "The reveal.js theme of `format: txtheme-revealjs`: the light half as Sass variables,",
+                "both halves as custom properties (light on :root, dark under the dark hooks).",
+                "The faces and the rules are in txtheme-reveal.css."),
+              style = "/*"),
+    "", "/*-- scss:defaults --*/", defaults,
+    "", "/*-- scss:rules --*/",
+    ":root {", paste0("  ", tx_reveal_vars("light")), "}", dark)
+}
+
+# WARNING: the faces and the hand-written rules go in a plain `css:` file, NEVER in the theme. Quarto
+#   parses a compiled theme again to export its colour variables, and that parser stops on a quoted
+#   `url("data:...")` -- the switch's two glyphs: the render goes on, but prints a stack trace and
+#   leaves `_quarto_internal_scss_error.scss` in the working directory. The page's own glyphs live
+#   in txtheme-prose.css for the same reason.
+emit_reveal_css <- function(hand, path = ".") {
+  c(tx_banner(c("", "The faces and the rules of `format: txtheme-revealjs`: the DejaVu faces, then",
+                "inst/reveal/reveal.scss, unchanged. No colour: every one is a custom property that",
+                "txtheme-reveal.scss declares per mode."),
+              style = "/*"),
+    "", emit_font_faces(path), "", hand)
+}

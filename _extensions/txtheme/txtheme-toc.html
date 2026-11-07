@@ -1,0 +1,518 @@
+<!--
+PURPOSE: keep the table of contents out of the text's way: a narrow band when the window is too
+  narrow for both, the open contents beside the text as soon as both fit.
+ROLE: hand-written, like _extension.yml beside it. Named as `include-before-body`, so it ships with
+  the format and a document says nothing. Its style rides here with its script: the rules concern
+  Quarto's own columns only, and have no business in the stylesheet pkgdown also receives.
+KEY CONSTRAINTS:
+  - TWO REGIMES, decided by the window's width alone, never by a stored choice:
+      NARROW (< 1225 px) -- the text at its widest and the open contents do not fit side by side.
+        The contents fold into a band stuck to the window's right edge, folded at every opening;
+        opening makes a drawer that lies OVER the text, on a veil.
+      WIDE (>= 1225 px) -- they fit. The contents are always open, beside the text, and there is
+        no button to fold them: folding would free nothing the text could use.
+  - 1225 px is the sum of the wide grid below with the text at its widest: 1em + 0.5em + (850px -
+    3em) + 1.5em + 20rem + 1em = 17 + 8.5 + 799 + 25.5 + 340 + 17 = 1207 px on txtheme's 17 px
+    base, PLUS 17 px for the vertical scrollbar: a media query measures the window with its
+    scrollbar, the grid lays out without it (Windows' is 17 px; measured, the text lost 14 px at
+    1208). Where the scrollbar overlays the page, the contents simply open 17 px later.
+    ⚠ A media query cannot read the 17 px base either (its `em` is the browser's 16 px), so the
+    number is written out, twice -- in the @media below and in NARROW in the script. Change the
+    grid, the panel's width or the base font size, and recompute it.
+  - THE TEXT NEVER REFLOWS when the drawer opens or closes: it lies over the text, and the band's
+    track stays where it was.
+  - The class is put on <body> the moment this script runs -- before a line is painted, which is
+    why this file is before-body and not after: laid out one way and then the other, the page
+    would jump.
+  - The band is for a standalone page. A page with a navbar (`.nav-fixed`) keeps Quarto's column
+    as it is; a page without a margin column (`toc: false`) drops the class as soon as that is
+    known.
+  - A BOOK (`body.nav-sidebar`, set by the template before any script) has ONE column of
+    contents, the book's, on the left: the page's own contents move under the chapter being read,
+    their first level only, and the margin column goes. So the reader sees the chapters when
+    nothing is open, and the sections of the one they are in -- never two tables side by side.
+    webexercises puts its count under that column (webex_book_menu()). A page the book's menu
+    does not list keeps its margin column, class dropped. The section being read is marked there
+    by this script (follow()), not by quarto.js, which a book opened from disk never runs.
+  - The band is the column ITSELF, restyled, never a second element. What the column holds -- the
+    light/dark switch (txtheme-toggle.html), webexercises' count of exercises -- is therefore in
+    the band with no cooperation from its owner: the band shows every child but the contents,
+    on one line read bottom to top.
+WARNING: both grids replace Quarto 1.10's own templates (_bootstrap-rules.scss, "page-columns")
+  with every line name kept: `.column-page`, `.column-screen` and the rest resolve against those
+  names. A Quarto that renames them breaks these grids, not the page's text. The margin column
+  (`.column-margin`) is not given a place of its own: no course uses it.
+WARNING: the drawer's transition is a View Transition, and the band's snapshot is CLIPPED, not
+  scaled (`object-fit: none`): the same box widens and reveals its new content, instead of a thin
+  picture of the band being stretched into a smeared panel. Without the API, or under
+  `prefers-reduced-motion`, the change is instant, with a plain fade of the drawer.
+See: dev/design.md §8.4; txtheme-toggle.html, which puts the switch into the band's head.
+-->
+<style>
+  :root {
+    --txtheme-rail: 2.75rem;
+    --txtheme-panel: 20rem;
+    --txtheme-toc-open: "Show the table of contents";
+    --txtheme-toc-close: "Fold the table of contents";
+  }
+  :root:lang(fr) {
+    --txtheme-toc-open: "Afficher la table des matières";
+    --txtheme-toc-close: "Replier la table des matières";
+  }
+
+  /* -- the band's colours, in both regimes ---------------------------------------------------------
+   * A pill tinted with the page's accent so it reads as a thing of its own and not as a margin:
+   * `--highlight` is the blue on white and the gold on a dark page, mixed into the page's own
+   * ground, so one rule serves both modes.                                                        */
+  body.txtheme-toc #quarto-margin-sidebar {
+    view-transition-name: txtheme-toc;
+    border: 1px solid color-mix(in srgb, var(--highlight, #467AAC) 35%, transparent);
+    border-radius: 0.75rem;
+    background-color: color-mix(in srgb, var(--highlight, #467AAC) 7%, var(--bs-body-bg, #fff));
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+
+  /* -- the head: the button and the switch, a row above the open contents, which scroll under it -- */
+  .txtheme-toc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: -0.25rem -0.25rem 0.6rem;
+    padding: 0.25rem;
+    background-color: inherit;
+  }
+  .txtheme-toc-head .txtheme-toggle {
+    margin: 0;
+    position: static;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .txtheme-toc-button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--highlight, #467AAC);
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .txtheme-toc-button::before {
+    content: "";
+    width: 1.2rem;
+    height: 1.2rem;
+    background-color: currentColor;
+    -webkit-mask: var(--txtheme-toc-list) center / contain no-repeat;
+            mask: var(--txtheme-toc-list) center / contain no-repeat;
+  }
+  .txtheme-toc-button:hover,
+  body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar:hover .txtheme-toc-button {
+    background-color: color-mix(in srgb, var(--highlight, #467AAC) 16%, transparent);
+  }
+  .txtheme-toc-button:focus-visible {
+    outline: 2px solid var(--highlight, #467AAC);
+    outline-offset: 2px;
+  }
+  /* in the open drawer: two chevrons pointing where it goes back, to the right */
+  body.txtheme-toc-open .txtheme-toc-button::before {
+    width: 1rem;
+    height: 1rem;
+    -webkit-mask-image: var(--txtheme-toc-chevrons);
+            mask-image: var(--txtheme-toc-chevrons);
+  }
+
+  .txtheme-toc-voile { display: none; }
+
+  /* == NARROW: the band at the window's edge, the drawer over the text ============================ */
+  @media (max-width: 1224.98px) {
+    /* The text is centred in what the band leaves, and at its widest as long as that fits. */
+    body.txtheme-toc .page-columns {
+      display: grid;
+      gap: 0;
+      grid-template-columns:
+        [screen-start] 1em
+        [screen-start-inset page-start page-start-inset body-start-outset] minmax(0, 1fr)
+        [body-start] 0.5em
+        [body-content-start] minmax(0, calc(850px - 3em))
+        [body-content-end] 0.75em
+        [body-end body-end-outset] minmax(0, 1fr)
+        [page-end-inset] var(--txtheme-rail)
+        [page-end] 0.5em
+        [screen-end-inset] 0 [screen-end];
+    }
+    body.txtheme-toc #quarto-margin-sidebar {
+      display: flex;               /* Quarto hides the column under 768 px; the band stays */
+      grid-column: page-end-inset / page-end;
+    }
+
+    /* -- folded: the band. The whole band opens the contents -- a large target --, except the
+     *    switch, which keeps its own click. */
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.7rem;
+      justify-self: start;
+      align-self: start;
+      position: sticky;
+      top: 0.75rem;
+      width: var(--txtheme-rail);
+      height: calc(100vh - 1.5rem);
+      max-height: none;
+      margin-top: 0.75rem;
+      padding: 0.55rem 0 0.8rem;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar:hover {
+      border-color: color-mix(in srgb, var(--highlight, #467AAC) 65%, transparent);
+      background-color: color-mix(in srgb, var(--highlight, #467AAC) 13%, var(--bs-body-bg, #fff));
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+    }
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar > nav { display: none; }
+    body.txtheme-toc:not(.txtheme-toc-open) .txtheme-toc-head {
+      flex-direction: column;
+      justify-content: flex-start;
+      position: static;
+      margin: 0;
+      padding: 0 0 0.7rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--highlight, #467AAC) 30%, transparent);
+    }
+
+    /* Everything else in the band is written along its length, BOTTOM TO TOP -- the way a French
+     * book spine reads -- on ONE line centred in the band, and loses its own frame: the band is
+     * the frame now. Its lines become runs of that one line, in document order from the bottom:
+     * the exercise count first, the bonus above it, after a middle dot.
+     * DESIGN: `vertical-rl` turned half a turn rather than `sideways-lr`, which says the same
+     *   thing but reached Chrome only in 2025. A transform does not move the box, so the line
+     *   stays where the flex column put it. */
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar > :not(.txtheme-toc-head):not(nav) {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      align-self: center;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: none;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar > :not(.txtheme-toc-head):not(nav) > * {
+      display: inline;
+    }
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar > :not(.txtheme-toc-head):not(nav) > * + *::before {
+      content: "\00B7";
+      margin-inline: 0.5em;
+      font-weight: normal;
+    }
+
+    /* A grip at the foot of the band: two chevrons pointing where it opens, to the left. */
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar::after {
+      content: "";
+      flex: none;
+      margin-top: auto;
+      width: 0.9rem;
+      height: 0.9rem;
+      background-color: var(--highlight, #467AAC);
+      opacity: 0.55;
+      -webkit-mask: var(--txtheme-toc-chevrons) center / contain no-repeat;
+              mask: var(--txtheme-toc-chevrons) center / contain no-repeat;
+      transform: scaleX(-1);
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    body.txtheme-toc:not(.txtheme-toc-open) #quarto-margin-sidebar:hover::after {
+      opacity: 1;
+      transform: scaleX(-1) translateX(2px);
+    }
+
+    /* -- open: a drawer over the text, on a veil that closes it.
+     * WARNING: `#quarto-content` in the selector is load-bearing. Quarto pins the column at
+     *   `z-index: 1` with TWO identifiers (#quarto-content.page-columns #quarto-margin-sidebar);
+     *   one identifier loses, and the veil (1059) then lies over the drawer it is meant to frame. */
+    body.txtheme-toc.txtheme-toc-open #quarto-content #quarto-margin-sidebar {
+      position: fixed;
+      top: 0.5rem;
+      right: 0.5rem;
+      bottom: 0.5rem;
+      z-index: 1060;
+      display: block;
+      width: min(var(--txtheme-panel), calc(100vw - 3rem));
+      max-height: none;
+      margin: 0;
+      padding: 0.75rem 0.6rem 1rem;
+      overflow-y: auto;
+      box-shadow: -10px 0 30px rgb(0 0 0 / 0.22);
+    }
+    /* Quarto hides the contents themselves under 768 px (`nav[role=doc-toc]`), not only their
+       column: the drawer shows them again. */
+    body.txtheme-toc.txtheme-toc-open #quarto-margin-sidebar > nav[role="doc-toc"] { display: block; }
+    body.txtheme-toc.txtheme-toc-open .txtheme-toc-voile {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 1059;
+      background: rgb(0 0 0 / 0.28);
+      view-transition-name: txtheme-toc-voile;
+    }
+  }
+
+  /* == WIDE: the contents open beside the text, always ============================================ */
+  @media (min-width: 1225px) {
+    /* The text and the contents make one group, centred in the window. */
+    body.txtheme-toc .page-columns {
+      display: grid;
+      gap: 0;
+      grid-template-columns:
+        [screen-start] 1em
+        [screen-start-inset page-start page-start-inset body-start-outset] minmax(0, 1fr)
+        [body-start] 0.5em
+        [body-content-start] minmax(0, calc(850px - 3em))
+        [body-content-end] 1.5em
+        [body-end body-end-outset] var(--txtheme-panel)
+        [page-end-inset page-end] minmax(0, 1fr)
+        [screen-end-inset] 1em [screen-end];
+    }
+    body.txtheme-toc #quarto-content #quarto-margin-sidebar {
+      grid-column: body-end / page-end;
+      align-self: start;
+      position: sticky;
+      top: 0.75rem;
+      max-height: calc(100vh - 1.5rem);
+      margin-top: 0.75rem;
+      padding: 0.75rem 0.6rem 1rem;
+      overflow-y: auto;
+    }
+    /* Nothing to fold: folding would free nothing the text could use. The switch keeps the head. */
+    .txtheme-toc-button { display: none; }
+    .txtheme-toc-head   { justify-content: flex-end; }
+  }
+
+  /* -- the movement (the drawer only) ------------------------------------------------------------ */
+  ::view-transition-group(txtheme-toc) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    overflow: clip;
+    border-radius: 0.75rem;
+  }
+  ::view-transition-old(txtheme-toc),
+  ::view-transition-new(txtheme-toc) {
+    height: 100%;
+    object-fit: none;
+    object-position: right top;
+    animation-duration: 200ms;
+  }
+  ::view-transition-group(txtheme-toc-voile) { animation-duration: 220ms; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+
+  @keyframes txtheme-toc-in {
+    from { opacity: 0; transform: translateX(0.75rem); }
+  }
+  @keyframes txtheme-toc-fade { from { opacity: 0; } }
+  @media (max-width: 1224.98px) and (prefers-reduced-motion: no-preference) {
+    html:not(.txtheme-vt) body.txtheme-toc-open #quarto-margin-sidebar { animation: txtheme-toc-in 200ms ease-out; }
+    html:not(.txtheme-vt) body.txtheme-toc-open .txtheme-toc-voile     { animation: txtheme-toc-fade 200ms ease-out; }
+  }
+
+  @media print {
+    body.txtheme-toc #quarto-margin-sidebar,
+    .txtheme-toc-voile { display: none !important; }
+  }
+
+  /* -- a book: one column of contents, the book's ------------------------------------------------
+   * The margin column is hidden from the first paint -- the class is set before a line is drawn --
+   * and the page's contents join the chapter they belong to in the sidebar, under its link, as
+   * its first level. The deeper levels stay in the page, where their headings are.              */
+  body.txtheme-book #quarto-margin-sidebar { display: none; }
+  #quarto-sidebar nav.txtheme-book-toc { margin: 0.15rem 0 0.35rem 0.75rem; padding: 0; }
+  #quarto-sidebar nav.txtheme-book-toc #toc-title,
+  #quarto-sidebar nav.txtheme-book-toc ul ul { display: none; }
+  /* `display`: Quarto may write this level `class="collapse"` (an appendix does) and leave it to
+   * quarto.js to unfold -- which a book opened from disk never runs. */
+  #quarto-sidebar nav.txtheme-book-toc > ul { display: block; margin: 0; padding-left: 0.6rem; }
+  #quarto-sidebar nav.txtheme-book-toc a.nav-link { font-size: 0.875em; line-height: 1.25;
+                                                    padding-block: 0.2rem; }
+  /* Under 768 px Quarto hides `nav[role=doc-toc]` itself (see the drawer above): in a book it now
+   * lives in the sidebar, which the top bar's button opens, and must show there. */
+  @media (max-width: 767.98px) { #quarto-sidebar nav.txtheme-book-toc { display: block; } }
+  /* A page whose contents are ONE heading with its sections under it -- a book's index, whose H1
+   * sits in the body because the book's title holds the title block -- would repeat, under the
+   * chapter's link, the chapter's own title: its sections are shown instead. */
+  #quarto-sidebar nav.txtheme-book-toc--descend > ul > li > a { display: none; }
+  #quarto-sidebar nav.txtheme-book-toc--descend > ul > li > ul { display: block; margin: 0;
+                                                                 padding-left: 0; }
+
+  /* The two glyphs, as masks painted in `currentColor` -- like the switch's -- from Bootstrap Icons
+   * (MIT): `list-ul`, and `chevron-double-right`. */
+  :root {
+    --txtheme-toc-list: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2'/%3E%3C/svg%3E");
+    --txtheme-toc-chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M3.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L9.293 8 3.646 2.354a.5.5 0 0 1 0-.708'/%3E%3Cpath fill-rule='evenodd' d='M7.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L13.293 8 7.646 2.354a.5.5 0 0 1 0-.708'/%3E%3C/svg%3E");
+  }
+</style>
+<script>
+  (function () {
+    var body = document.body;
+    if (!body) return;
+    if (body.classList.contains("nav-sidebar")) return book();
+    if (body.classList.contains("nav-fixed")) return;
+    body.classList.add("txtheme-toc");
+    if (typeof document.startViewTransition === "function")
+      document.documentElement.classList.add("txtheme-vt");
+
+    /* The same width as the two @media of the style: see KEY CONSTRAINTS. */
+    var NARROW = "(max-width: 1224.98px)";
+
+    function label(open) {
+      return window.getComputedStyle(document.documentElement)
+        .getPropertyValue(open ? "--txtheme-toc-close" : "--txtheme-toc-open")
+        .trim().replace(/^"|"$/g, "");
+    }
+
+    function button() { return document.querySelector(".txtheme-toc-button"); }
+
+    function paint(open) {
+      body.classList.toggle("txtheme-toc-open", open);
+      var b = button();
+      if (!b) return;
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      var l = label(open);
+      if (l) { b.setAttribute("title", l); b.setAttribute("aria-label", l); }
+    }
+
+    /* The one way the drawer opens or closes, so the button, the band, the veil, Escape and a link
+       in the drawer all move the same way. */
+    function set(open, focus) {
+      if (open === body.classList.contains("txtheme-toc-open")) return;
+      var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof document.startViewTransition === "function" && !still)
+        document.startViewTransition(function () { paint(open); });
+      else paint(open);
+      if (focus && button()) button().focus();
+    }
+
+    function build() {
+      var side = document.getElementById("quarto-margin-sidebar");
+      if (!side) { body.classList.remove("txtheme-toc"); return; }
+      if (!body.classList.contains("txtheme-toc")) return;
+
+      var head = side.querySelector(".txtheme-toc-head");
+      if (!head) {
+        head = document.createElement("div");
+        head.className = "txtheme-toc-head";
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "txtheme-toc-button";
+        if (document.getElementById("TOC")) b.setAttribute("aria-controls", "TOC");
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          set(!body.classList.contains("txtheme-toc-open"), false);
+        });
+        head.appendChild(b);
+        side.insertBefore(head, side.firstChild);
+        paint(false);
+
+        /* The whole folded band opens -- but the switch keeps its own click. Wide, the contents
+           are always open and a click is only a click. */
+        var mq = window.matchMedia(NARROW);
+        side.addEventListener("click", function (e) {
+          if (!mq.matches) return;
+          if (body.classList.contains("txtheme-toc-open")) {
+            /* In the drawer, following a link closes it: the reader went where they wanted. */
+            if (e.target.closest("nav a")) set(false, false);
+            return;
+          }
+          if (e.target.closest(".txtheme-toggle")) return;
+          set(true, false);
+        });
+
+        /* A drawer left open while the window widens must not come back open when it narrows
+           again: widening closes it, without a transition. */
+        var widened = function () { if (!mq.matches) paint(false); };
+        if (mq.addEventListener) mq.addEventListener("change", widened);
+        else if (mq.addListener) mq.addListener(widened);
+
+        var voile = document.createElement("div");
+        voile.className = "txtheme-toc-voile";
+        voile.addEventListener("click", function () { set(false, true); });
+        body.appendChild(voile);
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && body.classList.contains("txtheme-toc-open")) set(false, true);
+        });
+      }
+
+      /* The switch, if txtheme-toggle.html has already put it at the head of the column. */
+      var t = side.querySelector(".txtheme-toggle");
+      if (t && t.parentNode !== head) head.appendChild(t);
+    }
+
+    document.addEventListener("DOMContentLoaded", build);
+    window.addEventListener("load", build);
+
+    /* The section being read, marked in the book's column. Quarto's scroll-spy (quarto.js) marks
+       the deepest heading reached, a level this column hides, and does not run at all from a disk:
+       Chrome, Edge and Firefox refuse its `type="module"` script under file://, which left the
+       first entry marked for the whole chapter. The column's own level is marked here, by
+       quarto.js's rule (the last heading less than 200 px under the top of the window; the last
+       entry at the page's end), with its class, and again after quarto.js has moved its mark. */
+    function follow(toc) {
+      var level = toc.classList.contains("txtheme-book-toc--descend") ?
+        ":scope > ul > li > ul > li > a.nav-link" : ":scope > ul > li > a.nav-link";
+      var links = [].slice.call(toc.querySelectorAll(level));
+      if (!links.length) return;
+      var targets = links.map(function (a) {
+        var t = a.getAttribute("data-scroll-target") || a.getAttribute("href") || "";
+        return t.charAt(0) === "#" ? document.getElementById(decodeURI(t.slice(1))) : null;
+      });
+      var queued = false;
+      function mark() {
+        queued = false;
+        var here = 0;
+        if (window.innerHeight + window.pageYOffset >= document.body.offsetHeight) {
+          here = links.length - 1;
+        } else {
+          targets.forEach(function (s, k) { if (s && s.getBoundingClientRect().top <= 200) here = k; });
+        }
+        links.forEach(function (a, k) { a.classList.toggle("active", k === here); });
+      }
+      function soon() { if (!queued) { queued = true; window.requestAnimationFrame(mark); } }
+      window.addEventListener("scroll", soon, { passive: true });
+      window.addEventListener("resize", soon);
+      window.addEventListener("quarto-sectionChanged", soon);
+      mark();
+    }
+
+    /* A book: the page's contents go under the chapter being read. The node is MOVED, never
+       copied, and follow() marks in it the section being read. */
+    function book() {
+      body.classList.add("txtheme-book");
+      function fold() {
+        var side = document.getElementById("quarto-sidebar");
+        if (!side) { body.classList.remove("txtheme-book"); return; }
+        var toc = document.getElementById("TOC");
+        if (!toc || side.contains(toc)) return;
+        var here = side.querySelector("a.sidebar-link.active");
+        var li = here && here.closest("li.sidebar-item");
+        if (!li) { body.classList.remove("txtheme-book"); return; }
+        toc.classList.add("txtheme-book-toc");
+        var top = toc.querySelector(":scope > ul");
+        if (top && top.children.length === 1 && top.children[0].querySelector(":scope > ul"))
+          toc.classList.add("txtheme-book-toc--descend");
+        li.appendChild(toc);
+        follow(toc);
+      }
+      document.addEventListener("DOMContentLoaded", fold);
+      window.addEventListener("load", fold);
+    }
+  })();
+</script>

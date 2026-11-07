@@ -16,18 +16,27 @@
 #   the annotations decide the mode in their own cascade -- so `css:` is where they belong. A
 #   `.scss` named in a theme list must also declare a layer boundary, which plain typography has no
 #   use for.
-# WARNING: the format ships TWO scripts, and their slots are not interchangeable.
+# WARNING: the format ships THREE scripts, and their slots are not interchangeable.
 #   `txtheme-scheme.html` DECIDES the mode, and is `include-before-body` because Quarto's own scheme
-#   script sits first after `<body>`: ours runs there, before a line is painted. `txtheme-toggle.html`
-#   MOVES the switch into the table-of-contents column, and is `include-after-body` because that
-#   element is created by Quarto's own after-body handler and appended to `<body>`. Both have to be
-#   scripts: no stylesheet can re-parent a node, and no filter sees a node that does not exist at
-#   render time. Swap either slot and the theme flashes, or the switch is never found.
-# WARNING: the format's two filters do not style anything. `renvoi.lua` writes a
+#   script sits first after `<body>`: ours runs there, before a line is painted. `txtheme-toc.html`
+#   folds the table of contents into a band, and is before-body for the same reason: the page must
+#   be laid out folded from its first paint, or the text jumps. `txtheme-toggle.html` MOVES the
+#   switch into the band, and is `include-after-body` because that element is created by Quarto's
+#   own after-body handler and appended to `<body>`. All three have to be scripts: no stylesheet can
+#   re-parent a node, and no filter sees a node that does not exist at render time.
+# WARNING: the format's three filters do not style anything. `renvoi.lua` writes a
 #   `[texte]{.renvoi seance=1 ref=sec-x}` span as « texte (séance 1) », or as a live « (Section 1.1) »
 #   in a book whose metadata says `livre: true`; `liens.lua` makes every http(s) link open in a new
-#   tab, which Quarto's own option cannot do on a page opened offline (see each file). They ride here
+#   tab, which Quarto's own option cannot do on a page opened offline; `auteur.lua` moves the author
+#   of a page without `title:` from above its H1 to a line under it (see each file). They ride here
 #   because this format is the one both a session page and the course book use.
+# WARNING: the SECOND format, `txtheme-revealjs`, is a presentation (16:9, 1920x1080) and shares no
+#   file with the first but the annotations and the links filter. reveal.js has ONE theme, so its
+#   colours are custom properties declared per mode in txtheme-reveal.scss (generated), its faces and
+#   rules a plain `css:` (txtheme-reveal.css, generated too: a quoted data URL in a theme stops
+#   Quarto's variable export), and the mode is decided in the HEAD by txtheme-reveal.html, under the
+#   same `txtheme.scheme` key as a page.
+#   No `brand`: a reveal.js theme list does not take Quarto's brand layer the way an html one does.
 title: txtheme
 author: Brice Nocenti
 version: 0.1.0
@@ -46,8 +55,27 @@ contributes:
         - txtheme-annotations.css
       include-before-body:
         - txtheme-scheme.html
+        - txtheme-toc.html
       include-after-body:
         - txtheme-toggle.html
       filters:
         - renvoi.lua
         - liens.lua
+        - auteur.lua
+    revealjs:
+      theme: [txtheme-reveal.scss]
+      css:
+        - txtheme-reveal.css
+        - txtheme-annotations.css
+      include-in-header:
+        - txtheme-reveal.html
+      filters:
+        - liens.lua
+      width: 1920
+      height: 1080
+      margin: 0.04
+      center: false
+      transition: none
+      background-transition: none
+      slide-number: true
+      hash: true

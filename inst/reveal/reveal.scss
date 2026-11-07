@@ -1,0 +1,52 @@
+/* PURPOSE: the hand-written, COLOURLESS half of the presentation format -- where each
+ * colour the generated half declares (--r-*, --tx-*) goes on a reveal.js slide, the slide's voice
+ * (DejaVu, a heading ladder smaller than reveal's own), and the light/dark switch that
+ * txtheme-reveal.html creates.
+ * ROLE: appended unchanged by txtheme::build_theme() to _extensions/txtheme/txtheme-reveal.css, after
+ *   the font faces; the custom properties it reads are declared in txtheme-reveal.scss.
+ * KEY CONSTRAINTS:
+ *   - No colour literal here, ever: a colour is a var(), so that ONE stylesheet serves both modes.
+ *     A literal would be right in one mode and wrong in the other, silently.
+ *   - The switch sits OUTSIDE the scaled slide (position: fixed on the viewport), at the top right,
+ *     where reveal.js puts nothing: its controls and slide number are at the bottom right, and the
+ *     bottom left is left to a page's own buttons (webexercises' answers switch).
+ * See: dev/design.md section 8.5.
+ */
+
+/* -- the voice ------------------------------------------------------------------------------------
+ * reveal.js sizes h1-h3 for a title slide (2.5em and down); a course slide is a table with a
+ * heading over it, so the ladder starts much lower.                                               */
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 { font-family: "DejaVu Sans", Arial, Helvetica, sans-serif; font-weight: bold; text-transform: none; }
+.reveal h1 { color: var(--tx-h1); font-size: 1.6em; }
+.reveal h2 { color: var(--tx-h2); font-size: 1.25em; }
+.reveal h3 { color: var(--tx-h3); font-size: 1.05em; }
+.reveal h4 { color: var(--tx-h4); font-size: 1em; }
+.reveal strong, .reveal b { color: var(--tx-bold); }
+/* Bold inside a tabxplor table keeps the ink of its text, as on a page (prose.scss): in the dark
+ * gold, a foot's "Champ :" reads as a result. (0,2,2) beats the rule above in either mode. */
+.reveal :is(table, div).tabxplor-tab :is(strong, b),
+.reveal .tabxplor-caption :is(strong, b) { color: inherit; }
+.reveal blockquote { border-left: 4px solid var(--tx-quote-rule); color: var(--tx-quote-text); background: none; box-shadow: none; }
+.reveal :not(pre) > code { background-color: var(--tx-inline-code-pill); color: var(--tx-inline-code-ink); padding: 3px 5px; border-radius: 4px; }
+.reveal pre, .reveal div.sourceCode { background-color: var(--tx-code-ground); }
+.reveal .slide-number { background: transparent; color: var(--tx-ink-tertiary); }
+.reveal .controls, .reveal .progress { color: var(--tx-link); }
+
+/* -- the switch -----------------------------------------------------------------------------------
+ * The same two glyphs, size and colour as a page's switch (inst/prose/prose.scss): Bootstrap Icons
+ * as MASKS filled with `--highlight` -- the accent blue on white, the gold on a dark ground --, the
+ * sun in light mode, the moon in dark, `.alternate` meaning dark as in Quarto's own toggle.                                                                             */
+.txtheme-reveal-toggle {
+  position: fixed; top: 14px; right: 16px; z-index: 40;
+  width: 1.6rem; height: 1.6rem; padding: 0; border: 0; background: none;
+  color: var(--highlight, currentColor); cursor: pointer;
+}
+.txtheme-reveal-toggle:hover { opacity: 0.75; }
+.txtheme-reveal-toggle::before {
+  content: ""; display: block; width: 100%; height: 100%; background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;   mask-size: 100% 100%;
+}
+.txtheme-reveal-toggle:not(.alternate)::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708'/%3E%3C/svg%3E"); }
+.txtheme-reveal-toggle.alternate::before       { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278'/%3E%3C/svg%3E"); }
+@media print { .txtheme-reveal-toggle { display: none; } }

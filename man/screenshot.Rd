@@ -58,7 +58,7 @@ announced with its pixel size and with what it costs a model to read.
 \details{
 The mode is imposed through \code{prefers-color-scheme} and then verified against whatever hook the
 page uses to record it (\code{body.quarto-dark} for a Quarto page, \code{data-bs-theme} for a Bootstrap or
-pkgdown one). A page that ends up in the other mode stops the call rather than returning a
+pkgdown one, \code{data-theme} on \verb{<html>} for a txtheme presentation). A page that ends up in the other mode stops the call rather than returning a
 plausible-looking picture of the wrong thing.
 
 The page is driven only after its \code{load} event, because that is when a Quarto page finishes

@@ -53,6 +53,20 @@ main ul > li > p:first-child, main ol > li > p:first-child { margin-top: 0; }
 main li ul > li,            main li ol > li            { margin-top: 0; }
 main li ul > li > p:first-child, main li ol > li > p:first-child { margin-top: 0.5rem; }
 main nav ul > li                                       { margin-top: 0; }
+/* A code block under an item also forces its list loose: the copyable notes of a formations_stat
+ * sheet, one line to paste into a table's `subtext` under its list of variables. Only the block
+ * makes the list loose there, not the author, so that list keeps the tight rhythm of the others,
+ * and the block sits close under the item that introduces it.
+ * WARNING: Quarto wraps a block that carries a copy button in `div.code-copy-outer-scaffold`; pkgdown
+ * does not. Both shapes are named, or the rule silently matches nothing under Quarto. The `> li`
+ * pair beats Quarto's own `ul > li:not(:has(> p)) > ul > li:has(> p)`, which spaces such items 1rem.
+ */
+main li ul:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li,
+main li ol:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li,
+main li ul:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li > p:first-child,
+main li ol:has(> li > div.sourceCode, > li > div.code-copy-outer-scaffold) > li > p:first-child { margin-top: 0; }
+main li > div.sourceCode,
+main li > div.code-copy-outer-scaffold > div.sourceCode { margin-top: 0.2rem; margin-bottom: 0.4rem; }
 
 /* -- the heading voice -----------------------------------------------------------------------------
  * The family is DejaVu Sans with a real fallback stack: the same first choice tab_css() makes for
@@ -233,6 +247,25 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-tabl
   font-size:                 1rem;
   text-decoration:           underline solid var(--highlight, currentColor) 3px;
   text-decoration-skip-ink:  none;
+}
+
+/* -- the author's line, under the title ------------------------------------------------------------
+ * Written by _extensions/txtheme/auteur.lua right after the first H1 of a page that has no `title:`
+ * -- a session page, whose title is that H1. One row: the name on the left, and whatever a script
+ * puts on the right (webexercises' reset button), wrapping under it when the page is narrow. The
+ * name is in the page's secondary ink: it says who, and nothing more.                            */
+.txtheme-byline {
+  display:         flex;
+  flex-wrap:       wrap;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             0.5rem 1.5rem;
+  margin:          -0.25rem 0 1.4rem;
+}
+.txtheme-byline > p { margin: 0; }
+.txtheme-author {
+  color:     var(--bs-secondary-color, currentColor);
+  font-size: 0.95em;
 }
 
 /* -- the light/dark switch -------------------------------------------------------------------------
