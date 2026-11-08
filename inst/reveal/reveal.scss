@@ -142,7 +142,12 @@
 .reveal section.tx-enonce > h2 { margin: auto 0 !important; font-size: 2em; line-height: 1.15; max-width: 24ch; text-wrap: balance; }
 
 /* -- cards ----------------------------------------------------------------------------------------- */
-.reveal .tx-carte { background: var(--tx-slide-card); border: 1px solid var(--tx-slide-card-border); border-radius: 22px; padding: .55em 1.1em .6em; margin: .3em 0; }
+/* WARNING: a card's contour is an inset shadow over a transparent border, never a coloured border:
+ *   Firefox on Windows draws a rounded border's corners apart, and at a fractional scale shows two
+ *   straight lines from the arc's ends into each corner. The border stays (transparent) so that a
+ *   dashed shell, which needs one, takes the same room. */
+.reveal .tx-carte { background: var(--tx-slide-card); border: 1px solid transparent; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border);
+  border-radius: 22px; padding: .55em 1.1em .6em; margin: .3em 0; }
 .reveal .tx-marge { font-weight: 700; font-size: 1.05em; line-height: 1.25; margin: .1em 0 .15em; max-width: 30em; }
 .reveal .tx-carte ul, .reveal .tx-carte ol { margin: .25em 0 0; padding: 0; }
 .reveal .tx-carte ul { list-style: none; }
@@ -157,34 +162,42 @@
 .reveal .tx-carte li p { margin: 0; }
 
 /* -- progression: the current card and bullet are lit; a coming bullet shows its marker only ------
- * The current bullet is the accent, in bold, in both modes; before the first step, the bullet shown
- * from the start is the current one. A coming bullet keeps its marker, in the same colour as the
- * others: only its text waits. */
+ * The current bullet is the accent, and heavier in both modes; before the first step, the bullet
+ * shown from the start is the current one. Its weight is a text stroke, not a bolder face: a bold
+ * line is wider, rewraps and moves the slide under it. A coming bullet keeps its marker, in the
+ * same colour as the others: only its text waits; the bullets of a card whose statement is still
+ * to come show nothing, not even their markers. */
 .reveal section.tx-progressive .tx-carte:has(.current-fragment),
 .reveal section.tx-progressive .tx-carte.current-fragment,
 .reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child {
-  background: var(--tx-slide-card-focus); border-color: var(--tx-slide-card-focus-border); }
+  background: var(--tx-slide-card-focus); box-shadow: inset 0 0 0 1px var(--tx-slide-card-focus-border); }
 .reveal .tx-carte li:has(> .fragment.current-fragment),
 .reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child:not(:has(> .tx-marge)) > :is(ul, ol) > li:first-child:not(:has(> .fragment)) {
-  color: var(--tx-slide-accent); font-weight: 700; }
+  color: var(--tx-slide-accent); -webkit-text-stroke: .035em currentColor; }
 .reveal .tx-carte ol > li:has(> .fragment:not(.visible))::marker { color: transparent; }
+.reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) li::before { visibility: hidden; }
+.reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) ol > li::marker { color: transparent; }
 /* A card still to come keeps its place: an empty dashed shell. */
-.reveal .tx-carte.fragment:not(.visible) { opacity: 1; visibility: visible; background: transparent; border-style: dashed; }
+.reveal .tx-carte.fragment:not(.visible) { opacity: 1; visibility: visible; background: transparent; box-shadow: none;
+  border-color: var(--tx-slide-card-border); border-style: dashed; }
 .reveal .tx-carte.fragment:not(.visible) > * { visibility: hidden; }
-.reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) { background: transparent; border-style: dashed; }
+.reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) { background: transparent; box-shadow: none;
+  border-color: var(--tx-slide-card-border); border-style: dashed; }
 
 /* -- a projected quotation: its own warm card ---------------------------------------------------
  * One radius all round, and the accent rule drawn INSIDE (an inset shadow follows the rounded
  * edge): a thick left border on a rounded box shows straight joins at its two corners. */
-.reveal .tx-citation { position: relative; background: var(--tx-slide-quote-card); border: 1px solid var(--tx-slide-card-border);
-  box-shadow: inset 6px 0 0 var(--tx-slide-accent); border-radius: 22px; padding: .7em 2.6em .7em 1.6em; margin: .5em 0; max-width: 32em; text-align: left; }
+.reveal .tx-citation { position: relative; background: var(--tx-slide-quote-card);
+  box-shadow: inset 6px 0 0 var(--tx-slide-accent), inset 0 0 0 1px var(--tx-slide-card-border); border-radius: 22px; padding: .7em 2.6em .7em 1.6em; margin: .5em 0; max-width: 32em; text-align: left; }
 .reveal .tx-citation::before { content: "\00AB"; position: absolute; right: .25em; top: -.15em; font-size: 4em; line-height: 1;
   color: color-mix(in oklch, var(--tx-slide-accent) 18%, transparent); }
 .reveal .tx-citation p { font-size: 1em; line-height: 1.35; margin: 0; }
 .reveal .tx-citation .src { display: block; font-size: .62em; color: var(--tx-slide-muted); margin-top: .7em; }
 
 /* -- tables: a rounded card, horizontal and thin vertical rules, zebra, the clicked row on top --- */
-.reveal .tx-tabcarte { display: inline-block; background: var(--tx-slide-card); border: 1px solid var(--tx-slide-rule); border-radius: 18px; overflow: hidden; margin-top: .3em; }
+/* The contour is an outline drawn over the cells' grounds (an inset shadow would sit under them). */
+.reveal .tx-tabcarte { display: inline-block; background: var(--tx-slide-card); outline: 1px solid var(--tx-slide-rule); outline-offset: -1px;
+  border-radius: 18px; overflow: hidden; margin-top: .3em; }
 .reveal .tx-tabcarte table { border-collapse: separate; border-spacing: 0; font-size: .8em; width: auto; margin: 0; }
 .reveal .tx-tabcarte th { font-size: .82em; font-weight: 700; color: var(--tx-bold); text-align: center; vertical-align: bottom;
   background: color-mix(in oklch, var(--tx-slide-accent) 9%, var(--tx-slide-card)); border-bottom: 2px solid var(--tx-slide-rule); padding: .55em .9em; }
@@ -234,7 +247,7 @@
 .reveal .tx-bandeau-col b { color: var(--r-main-color); font-weight: 600; }
 .reveal .tx-bandeau-col.tx-droite { margin-left: auto; text-align: right; }
 .reveal .tx-repere-presentateur { position: absolute; top: .4em; left: 1.4em; font-size: .32em; color: var(--tx-slide-muted);
-  border: 1px solid var(--tx-slide-card-border); border-radius: 999px; padding: .1em .8em; }
+  box-shadow: inset 0 0 0 1px var(--tx-slide-card-border); border-radius: 999px; padding: .1em .8em; }
 /* `fit` (txtheme-reveal-after.html) measures with transitions off: a fragment's `transition: all`
  * would otherwise hand it the old font size. */
 .reveal section.tx-mesure, .reveal section.tx-mesure * { transition: none !important; }
@@ -252,8 +265,9 @@ html.reveal-print .pdf-page:has(> section[data-state~="tx-fond-fort"]) {
 html.reveal-print .reveal .slides section.tx-struct { display: flex !important; flex-direction: column; height: var(--slide-height, 1080px); padding-top: 0; }
 html.reveal-print .reveal .slides section.tx-partie { display: flex !important; flex-direction: column; justify-content: center; height: 100%; }
 html.reveal-print .reveal .tx-carte, html.reveal-print .reveal section.tx-progressive .tx-carte:has(.current-fragment) {
-  background: var(--tx-slide-card); border-color: var(--tx-slide-card-border); border-style: solid; }
-html.reveal-print .reveal .tx-carte li { color: inherit !important; font-weight: inherit !important; }
+  background: var(--tx-slide-card); border-color: transparent; border-style: solid; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border); }
+html.reveal-print .reveal .tx-carte li { color: inherit !important; -webkit-text-stroke: 0 !important; }
+html.reveal-print .reveal .tx-carte li::before { visibility: visible !important; }
 
 /* -- a preview in the speaker view (`?receiver`, class set by txtheme-reveal-after.html) ---------- */
 .tx-apercu .txtheme-reveal-toggle, .tx-apercu .reveal .controls, .tx-apercu .reveal .progress,

@@ -8,21 +8,31 @@ ROLE: `include-after-body` of the revealjs format. It does NOT replace reveal.js
   moves its blocks into the layout the teacher chose. The plugin's protocol stays whole: timer,
   previews, state sync, key forwarding.
 KEY CONSTRAINTS:
-  - The layout is the teacher's choice (design plate and checkpoint of 2026-11-08): notes on the
-    left, like the slide (its numbered title, its cards) with the notes and their levels; on the
-    right the time (clock and timer, both large), then the slide on screen and the next one, at the
-    same 16:9 size, the time panel taking what is left. What the room sees is marked in the notes
-    (rule, card, « écran »); the notes' size is adjustable (A-/A+, keys + and -), kept in the browser.
+  - The layout is the teacher's choice (design plate and checkpoints of 2026-11-08): notes on the
+    left, like the slide (its numbered title, its cards, a bullet at every level) with the notes;
+    what the room sees carries an accent bar. On the right the clock and the timer, both large,
+    then the slide on screen and the next one at the same 16:9 size, the time panel taking what is
+    left. The notes' size is adjustable (A-/A+, keys + and -), kept in the browser.
+  - ONE path for every move, the plugin's own: the view's keys and buttons go to the current
+    PREVIEW (`triggerKey`, `next`, `slide`, `togglePause` by postMessage), which moves at once; the
+    plugin carries its state to the projected window. Called directly, the projected window's API
+    answers late (a browser throttles a window in the background) and the two can drift apart.
+    The view's title and slide count follow the preview's events for the same reason.
+  - A paused (black) screen ignores the navigation keys: the view says so in a banner. The ⟳ button
+    puts the room and both previews back on the view's slide, unpaused, out of the overview.
   - The plugin resets its timer on ANY click inside `.speaker-controls-time`: everything of ours in
     that panel sits in a wrapper that stops the click, the « remettre à zéro » link alone passing.
-  - ONE light/dark switch for everything, txtheme's own (the sun and the moon as masks, in
-    `--highlight`): it and the key T toggle the PROJECTED window; the view follows it, and tells its
-    two previews (separate decks, `?receiver`) the mode by postMessage. reveal.js forwards the
-    view's keys to the current preview, never to the projected window: a preview binds no T.
-  - Navigation, plan and tools act on the projected deck through its Reveal API (this script runs
-    in the deck's window): the plan and the tools open in the view, never on the screen.
-  - The view has no stylesheet of txtheme's: the colours are copied from the projected window's
-    custom properties at each mode change. No colour literal here.
+    Its timer writes into the FIRST `.hours-value` of that panel: the `.timer` stays before the
+    hidden pacing block.
+  - Two switches. The general one, txtheme's own (the sun and the moon as masks, in `--highlight`),
+    and the key T, toggle the view AND the room; the second one decouples them: the room (the
+    projected window and the two previews, told by postMessage) takes the other mode, the view
+    keeps its own. reveal.js forwards the view's keys to the current preview, never to the
+    projected window: a preview binds no T.
+  - The view carries the deck's own stylesheets (those declaring txtheme's custom properties,
+    copied from the projected window), so its colours follow ITS mode. No colour literal here.
+  - The arrow, page and space keys never scroll the notes (they step the slides); the wheel and the
+    scrollbar do.
 See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section 7.
 -->
 <script>
@@ -30,12 +40,11 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
   "use strict";
   var NAME = "reveal.js - Notes";
   var KEY_SIZE = "txtheme.notes.px";
+  var KEY_DECOUPLE = "txtheme.notes.decouple";
   var RECEIVER = /[?&]receiver\b/.test(window.location.search);
-  var VARS = ["--r-background-color", "--r-main-color", "--highlight", "--tx-bold", "--tx-quote-rule",
-    "--tx-slide-accent", "--tx-slide-title", "--tx-slide-muted", "--tx-slide-card", "--tx-slide-card-border",
-    "--tx-slide-card-focus", "--tx-slide-chip", "--tx-slide-quote-card", "--tx-slide-rule"];
   var SUN = "M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708";
   var MOON = "M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278";
+  var NAV_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "Home", "End"];
 
   // A preview (or any deck) takes the mode it is told.
   window.addEventListener("message", function (ev) {
@@ -64,7 +73,7 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     "#speaker-controls { display: contents; }",
     "#speaker-layout, .speaker-controls-time > .label, .speaker-controls-time > .clock, .speaker-controls-time > .clear,",
     "  .pacing, .pacing-title, .speaker-controls-notes > .label { display: none !important; }",
-    ".tx-pv-panneau { background: var(--r-background-color); border: 1px solid var(--tx-slide-card-border); border-radius: 18px;",
+    ".tx-pv-panneau { background: var(--r-background-color); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border);",
     "  overflow: hidden; position: relative; min-height: 0; }",
     "#connection-status { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; font-size: 22px;",
     "  background: var(--r-background-color); color: var(--tx-slide-muted); text-align: center; }",
@@ -88,16 +97,25 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     ".tx-pv-num { font-size: 18px; color: var(--tx-slide-muted); font-variant-numeric: tabular-nums; }",
     ".tx-pv-num b { color: var(--r-main-color); }",
     ".tx-pv-outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }",
-    ".tx-pv-bouton { min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--tx-slide-card-border);",
+    ".tx-pv-bouton { min-width: 40px; height: 40px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border);",
     "  background: var(--tx-slide-card); color: var(--r-main-color); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; padding: 0 11px; }",
-    ".tx-pv-bouton:hover, .tx-pv-bouton[aria-pressed='true'] { border-color: var(--tx-slide-accent); color: var(--tx-slide-accent); }",
+    ".tx-pv-bouton:hover, .tx-pv-bouton[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--tx-slide-accent); color: var(--tx-slide-accent); }",
     ".tx-pv-espace { flex: 1; }",
-    /* the switch: txtheme's own sun and moon, masks filled with --highlight */
+    /* the switches: txtheme's own sun and moon, masks filled with --highlight; a half disc to decouple */
     ".tx-pv-mode { width: 40px; height: 40px; border: 0; background: none; padding: 7px; cursor: pointer; color: var(--highlight); }",
     ".tx-pv-mode::before { content: ''; display: block; width: 100%; height: 100%; background-color: currentColor;",
     "  -webkit-mask: " + mask(SUN) + " no-repeat 0 0 / 100% 100%; mask: " + mask(SUN) + " no-repeat 0 0 / 100% 100%; }",
     "html[data-theme='dark'] .tx-pv-mode::before { -webkit-mask-image: " + mask(MOON) + "; mask-image: " + mask(MOON) + "; }",
-    /* plan and tools: a panel over the notes column */
+    ".tx-pv-decouple { width: 40px; height: 40px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border);",
+    "  background: var(--tx-slide-card); cursor: pointer; padding: 10px; color: var(--r-main-color); }",
+    ".tx-pv-decouple::before { content: ''; display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor;",
+    "  background: linear-gradient(90deg, currentColor 50%, transparent 50%); }",
+    ".tx-pv-decouple[aria-pressed='true'] { color: var(--tx-slide-accent); box-shadow: inset 0 0 0 1.5px var(--tx-slide-accent); }",
+    /* the black screen: said in a banner over the notes */
+    ".tx-pv-noir { position: absolute; left: 0; right: 0; top: 0; z-index: 15; padding: 10px 26px; font-size: 18px; font-weight: 700;",
+    "  background: var(--r-main-color); color: var(--r-background-color); cursor: pointer; }",
+    ".tx-pv-noir[hidden] { display: none; }",
+    /* the plan: a panel over the notes column */
     ".tx-pv-volet { position: absolute; inset: 0; z-index: 20; background: var(--r-background-color); padding: 18px 26px; overflow-y: auto; }",
     ".tx-pv-volet[hidden] { display: none; }",
     ".tx-pv-volet h3 { margin: .2em 0 .6em; font-size: 20px; color: var(--tx-slide-title); }",
@@ -107,7 +125,6 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     ".tx-pv-plan li.tx-partie { font-weight: 700; color: var(--tx-slide-title); margin-top: .5em; }",
     ".tx-pv-plan li.tx-ici { background: var(--tx-slide-card-focus); box-shadow: inset 4px 0 0 var(--tx-slide-accent); }",
     ".tx-pv-plan .n { color: var(--tx-slide-muted); font-variant-numeric: tabular-nums; margin-right: .6em; }",
-    ".tx-pv-volet .tx-pv-bouton { margin: 0 8px 8px 0; height: auto; padding: 10px 14px; font-weight: 600; }",
     /* the notes: like the slide, with the notes and their levels */
     ".speaker-controls-notes { grid-area: n; display: flex; flex-direction: column; padding: 16px 0 0 26px; }",
     ".tx-pv-titre { font-size: 24px; font-weight: 700; color: var(--tx-slide-title); margin: 0 26px 12px 0; padding-bottom: 8px;",
@@ -120,18 +137,19 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     ".speaker-controls-notes .value::-webkit-scrollbar { width: 14px; }",
     ".speaker-controls-notes .value::-webkit-scrollbar-thumb { background: var(--tx-slide-accent); border-radius: 7px; }",
     ".speaker-controls-notes.tx-pv-suite::after { content: '\\25BC  suite'; position: absolute; right: 34px; bottom: 8px; font-size: 14px;",
-    "  color: var(--tx-slide-accent); background: var(--r-background-color); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--tx-slide-card-border); }",
+    "  color: var(--tx-slide-accent); background: var(--r-background-color); padding: 2px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border); }",
     ".speaker-controls-notes.hidden .value { visibility: hidden; }",
     ".value p { margin: .25em 0; }",
     ".value ul, .value ol { list-style: none; margin: .15em 0; padding: 0; }",
     ".value li { margin: 0; }",
-    ".value .tx-n-carte { border: 1px solid var(--tx-slide-card-border); border-radius: 16px; padding: .35em .6em .45em; margin: .5em 0 .7em; }",
-    ".value .tx-n1, .value .tx-n2, .value .tx-n3 { position: relative; padding: .14em 0 .14em 1em; }",
-    ".value .tx-n2 { margin-left: 1.1em; }",
-    ".value .tx-n3 { margin-left: 2.2em; font-size: .9em; color: var(--tx-slide-muted); }",
-    ".value .tx-n1::before { content: ''; position: absolute; left: .1em; top: .62em; width: .36em; height: .36em; border-radius: .1em; background: var(--r-main-color); opacity: .55; }",
-    ".value .tx-n2::before { content: '\\2013'; position: absolute; left: .05em; top: .12em; color: var(--tx-slide-muted); }",
-    ".value .tx-n3::before { content: '\\00B7'; position: absolute; left: .2em; top: .1em; color: var(--tx-slide-muted); }",
+    ".value .tx-n-carte { box-shadow: inset 0 0 0 1px var(--tx-slide-card-border); border-radius: 16px; padding: .35em .6em .45em; margin: .5em 0 .7em; }",
+    /* a bullet at every level, as on the slide: a square, then a disc, then a dot */
+    ".value .tx-n1, .value .tx-n2, .value .tx-n3 { position: relative; padding: .14em 0 .14em 1.15em; }",
+    ".value .tx-n2 { margin-left: 1.15em; }",
+    ".value .tx-n3 { margin-left: 2.3em; font-size: .9em; color: var(--tx-slide-muted); }",
+    ".value .tx-n1::before { content: ''; position: absolute; left: .3em; top: .66em; width: .38em; height: .38em; border-radius: .1em; background: var(--r-main-color); opacity: .6; }",
+    ".value .tx-n2::before { content: ''; position: absolute; left: .34em; top: .7em; width: .3em; height: .3em; border-radius: 50%; background: var(--tx-slide-muted); }",
+    ".value .tx-n3::before { content: ''; position: absolute; left: .38em; top: .72em; width: .2em; height: .2em; border-radius: 50%; background: var(--tx-slide-muted); }",
     ".value strong, .value b { background: color-mix(in oklch, var(--tx-quote-rule) 38%, transparent); color: inherit; border-radius: .2em;",
     "  padding: 0 .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }",
     "html[data-theme='dark'] .value strong, html[data-theme='dark'] .value b { background: color-mix(in oklch, var(--tx-quote-rule) 30%, transparent); }",
@@ -141,17 +159,19 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     ".value table { border-collapse: collapse; font-size: .8em; margin: .3em 0; }",
     ".value th, .value td { border-bottom: 1px solid var(--tx-slide-card-border); padding: .2em .6em; text-align: left; }",
     ".value img { max-width: 100%; max-height: 8em; }",
+    /* what the room sees: an accent bar at the left edge, the card's ground, the bullet in the accent */
     ".value .tx-projete { position: relative; background: var(--tx-slide-card); border-radius: 10px; box-shadow: inset 5px 0 0 var(--tx-slide-accent);",
-    "  padding-left: .65em; padding-right: 3.4em; margin-top: .3em; }",
+    "  padding-left: .7em; padding-right: .6em; margin-top: .3em; }",
+    ".value .tx-projete.tx-n1 { padding-left: 1.35em; }",
+    ".value .tx-projete.tx-n1::before { left: .55em; background: var(--tx-slide-accent); opacity: 1; }",
     ".value > .tx-projete, .value .tx-n-carte > .tx-projete { padding-top: .2em; padding-bottom: .2em; }",
     ".value > .tx-projete > p, .value .tx-n-carte > .tx-projete > p { font-weight: 700; }",
-    ".value .tx-projete.tx-n1::before { display: none; }",
-    ".value .tx-projete::after { content: '\\00E9 cran'; position: absolute; right: .6em; top: .55em; font-size: 12px; font-weight: 600;",
-    "  letter-spacing: .05em; color: var(--tx-slide-accent); text-transform: uppercase; opacity: .8; }",
     ".value .tx-pied-note { font-weight: 400 !important; font-size: .75em; }"
   ].join("\n");
 
   function store() { try { return window.localStorage; } catch (e) { return null; } }
+  function stored(key) { try { return store() && store().getItem(key); } catch (e) { return null; } }
+  function keep(key, value) { try { if (store()) store().setItem(key, value); } catch (e) { /* refused */ } }
 
   var open0 = window.open;
   window.open = function (url, name) {
@@ -189,11 +209,22 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     return h ? h.textContent.trim() : "";
   }
 
+  // The deck's stylesheets that declare txtheme's custom properties, for the view's own mode.
+  function styles(d) {
+    var want = /--tx-slide-|--r-main-color/;
+    Array.prototype.forEach.call(document.querySelectorAll("style, link[rel='stylesheet']"), function (s) {
+      var text = s.tagName === "STYLE" ? s.textContent : "";
+      if (s.tagName === "LINK") { try { text = decodeURIComponent(s.getAttribute("href") || ""); } catch (e) { text = ""; } }
+      if (want.test(text)) d.head.appendChild(d.importNode(s, true));
+    });
+  }
+
   function dress(w) {
     var d = w.document, R = window.Reveal;
     if (!d || !d.body || d.body.classList.contains("tx-pv")) return;
     d.documentElement.lang = "fr";
     Array.prototype.forEach.call(d.querySelectorAll("head style"), function (s) { s.remove(); });
+    styles(d);
     var st = d.createElement("style");
     st.textContent = CSS;
     d.head.appendChild(st);
@@ -208,8 +239,16 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     var upLabel = up.querySelector(".label");
     if (upLabel) upLabel.textContent = "Slide suivante";
 
+    // Every move goes through the current preview, as the plugin's own keys do.
+    function preview() { return d.querySelector("#current-slide iframe"); }
+    function send(method, args) {
+      var f = preview();
+      if (f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ method: method, args: args || [] }), "*");
+    }
+
     // The time panel. WARNING: the plugin resets its timer on any click inside this panel; our
-    //   wrapper stops every click but the reset link's.
+    //   wrapper stops every click but the reset link's. WARNING: it sits BEFORE the hidden pacing
+    //   block, whose `.hours-value` the plugin's timer would otherwise find first.
     var temps = el(d, "div", "tx-pv-temps");
     temps.addEventListener("click", function (ev) {
       if (!(ev.target.closest && ev.target.closest(".reset-button"))) ev.stopPropagation();
@@ -217,68 +256,90 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     var horloges = el(d, "div", "tx-pv-horloges");
     var bHeure = el(d, "div", "tx-pv-bloc"), horloge = el(d, "span", "tx-pv-grand");
     bHeure.appendChild(horloge);
-    bHeure.appendChild(el(d, "span", "tx-pv-petit", "heure"));
     var bChrono = el(d, "div", "tx-pv-bloc tx-droite");
-    var timer = time.querySelector(".timer");
-    bChrono.appendChild(timer);
-    var reset = el(d, "span", "tx-pv-petit reset-button", "remettre à zéro");
-    bChrono.appendChild(reset);
+    bChrono.appendChild(time.querySelector(".timer"));
+    bChrono.appendChild(el(d, "span", "tx-pv-petit reset-button", "remettre à zéro"));
     horloges.appendChild(bHeure);
     horloges.appendChild(bChrono);
     var num = el(d, "div", "tx-pv-num");
     var outils = el(d, "div", "tx-pv-outils");
-    var bPrev = button(d, "◀", "Diapo ou étape précédente (←)", function () { R.prev(); });
-    var bNext = button(d, "▶", "Diapo ou étape suivante (→)", function () { R.next(); });
-    var bPlan = button(d, "Plan", "Toutes les diapos : un clic y va", function () { volet(plan); });
-    var bOutils = button(d, "Outils", "Écran noir, vue d’ensemble, aide", function () { volet(tools); });
+    var bPrev = button(d, "◀", "Étape ou diapo précédente (←)", function () { send("prev"); });
+    var bNext = button(d, "▶", "Étape ou diapo suivante (→)", function () { send("next"); });
+    var bPlan = button(d, "Plan", "Toutes les diapos : un clic y va", function () { togglePlan(); });
+    var bNoir = button(d, "Noir", "Écran noir pour la salle, et retour (B)", function () { send("togglePause"); });
+    var bSync = button(d, "⟳", "Remettre la salle et les aperçus sur cette diapo", function () { resync(); });
     var bMoins = button(d, "A−", "Notes plus petites (−)", function () { size(px - 2); });
     var bPlus = button(d, "A+", "Notes plus grandes (+)", function () { size(px + 2); });
+    var bDecouple = el(d, "button", "tx-pv-decouple");
+    bDecouple.type = "button";
+    bDecouple.title = "Diapos dans l’autre mode que cette vue";
     var bTheme = el(d, "button", "tx-pv-mode");
     bTheme.type = "button";
     bTheme.title = "Mode clair / sombre, ici et à l’écran (T)";
     bTheme.setAttribute("aria-label", bTheme.title);
-    [bPrev, bNext, bPlan, bOutils, el(d, "span", "tx-pv-espace"), bMoins, bPlus, bTheme].forEach(function (b) { outils.appendChild(b); });
+    [bPrev, bNext, bPlan, bNoir, bSync, el(d, "span", "tx-pv-espace"), bMoins, bPlus, bDecouple, bTheme]
+      .forEach(function (b) { outils.appendChild(b); });
     temps.appendChild(horloges);
     temps.appendChild(num);
     temps.appendChild(outils);
-    time.appendChild(temps);
+    time.insertBefore(temps, time.querySelector(".pacing-title") || null);
 
-    // The notes panel: the slide's numbered title and its part above the notes; plan and tools
-    // open over it.
+    // The notes panel: the slide's numbered title and its part above the notes; the black-screen
+    // banner and the plan over them.
     var titre = el(d, "div", "tx-pv-titre");
     var value = notes.querySelector(".value");
     notes.insertBefore(titre, value);
-    var plan = el(d, "div", "tx-pv-volet"), tools = el(d, "div", "tx-pv-volet");
-    plan.hidden = tools.hidden = true;
+    var noir = el(d, "div", "tx-pv-noir", "Écran noir : la salle ne voit rien. B, ou un clic ici, pour revenir.");
+    noir.hidden = true;
+    noir.addEventListener("click", function () { send("togglePause"); });
+    var plan = el(d, "div", "tx-pv-volet");
+    plan.hidden = true;
+    notes.appendChild(noir);
     notes.appendChild(plan);
-    notes.appendChild(tools);
-    tools.appendChild(el(d, "h3", null, "Outils"));
-    tools.appendChild(button(d, "Écran noir (B)", "Noircir l’écran projeté, et revenir", function () { R.togglePause(); volet(null); }));
-    tools.appendChild(button(d, "Vue d’ensemble (O)", "Toutes les diapos à l’écran", function () { R.toggleOverview(); volet(null); }));
-    tools.appendChild(button(d, "Aide clavier (?)", "Les raccourcis de reveal.js, à l’écran", function () { R.toggleHelp(); volet(null); }));
-    tools.appendChild(button(d, "Fermer", "Revenir aux notes (Échap)", function () { volet(null); }));
+
+    var here = null;  // the slide the view shows: the preview's, as its events say
+    function slideOf(state) {
+      if (state && state.indexh != null) return R.getSlide(state.indexh, state.indexv || 0) || R.getCurrentSlide();
+      return R.getCurrentSlide();
+    }
 
     function fillPlan() {
       plan.textContent = "";
       plan.appendChild(el(d, "h3", null, "Plan"));
-      var ul = el(d, "ul", "tx-pv-plan"), here = R.getCurrentSlide();
+      var ul = el(d, "ul", "tx-pv-plan");
       R.getSlides().forEach(function (s, k) {
         var li = el(d, "li", s.classList.contains("tx-partie") ? "tx-partie" : null);
         li.appendChild(el(d, "span", "n", String(k + 1)));
         li.appendChild(d.createTextNode(label(s)));
         if (s === here) li.classList.add("tx-ici");
-        li.addEventListener("click", function () { var i = R.getIndices(s); R.slide(i.h, i.v); volet(null); });
+        li.addEventListener("click", function () { var i = R.getIndices(s); send("slide", [i.h, i.v, 0]); togglePlan(false); });
         ul.appendChild(li);
       });
       plan.appendChild(ul);
       var ici = ul.querySelector(".tx-ici");
       if (ici) window.setTimeout(function () { ici.scrollIntoView({ block: "center" }); }, 0);
     }
-    function volet(which) {
-      [plan, tools].forEach(function (v) { v.hidden = v !== which || !v.hidden; });
-      if (which === plan && !plan.hidden) fillPlan();
+    function togglePlan(show) {
+      plan.hidden = show == null ? !plan.hidden : !show;
+      if (!plan.hidden) fillPlan();
       bPlan.setAttribute("aria-pressed", String(!plan.hidden));
-      bOutils.setAttribute("aria-pressed", String(!tools.hidden));
+    }
+
+    // Back in step: the room and both previews on the view's slide, unpaused, out of the overview.
+    function resync() {
+      var s = here || R.getCurrentSlide(), i = R.getIndices(s);
+      if (R.isOverview && R.isOverview()) R.toggleOverview(false);
+      if (R.isPaused && R.isPaused()) R.togglePause(false);
+      R.slide(i.h, i.v, i.f);
+      var state = R.getState();
+      state.paused = false;
+      state.overview = false;
+      Array.prototype.forEach.call(d.querySelectorAll("iframe"), function (f) {
+        try { f.contentWindow.postMessage(JSON.stringify({ method: "setState", args: [state] }), "*"); } catch (e) { /* not yet */ }
+      });
+      noir.hidden = true;
+      bNoir.setAttribute("aria-pressed", "false");
+      where(state);
     }
 
     function tick() {
@@ -287,10 +348,11 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     tick();
     var clock = window.setInterval(function () { if (w.closed) window.clearInterval(clock); else tick(); }, 10000);
 
-    function where() {
+    function where(state) {
       if (!R || w.closed) return;
-      var s = R.getCurrentSlide();
-      num.innerHTML = "diapo <b>" + (R.getSlidePastCount() + 1) + "</b> / " + R.getTotalSlides();
+      var s = slideOf(state);
+      here = s;
+      num.innerHTML = "diapo <b>" + (R.getSlides().indexOf(s) + 1) + "</b> / " + R.getTotalSlides();
       titre.textContent = "";
       var h = s && s.querySelector("h1, h2");
       if (s && s.id === "title-slide") titre.appendChild(el(d, "span", null, "Diapo de titre"));
@@ -306,6 +368,18 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
       if (!plan.hidden) fillPlan();
     }
 
+    // The preview's events, which the plugin also forwards: the view follows them at once.
+    w.addEventListener("message", function (ev) {
+      var m;
+      try { m = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+      if (!m || m.namespace !== "reveal") return;
+      if (/slidechanged|fragmentshown|fragmenthidden/.test(m.eventName)) where(m.state);
+      if (m.eventName === "paused" || m.eventName === "resumed") {
+        noir.hidden = m.eventName !== "paused";
+        bNoir.setAttribute("aria-pressed", String(m.eventName === "paused"));
+      }
+    });
+
     function overflow() {
       notes.classList.toggle("tx-pv-suite", value.scrollHeight > value.clientHeight + 4 &&
         value.scrollTop + value.clientHeight < value.scrollHeight - 4);
@@ -316,53 +390,74 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
       .observe(value, { childList: true, subtree: false });
 
     // Size of the notes: A-/A+ and the keys + and -, kept in the browser.
-    var px = 28;
-    try { px = parseInt(store() && store().getItem(KEY_SIZE), 10) || 28; } catch (e) { px = 28; }
+    var px = parseInt(stored(KEY_SIZE), 10) || 28;
     function size(n) {
       px = Math.max(18, Math.min(48, n));
       d.documentElement.style.setProperty("--tx-pv-taille", px + "px");
-      try { if (store()) store().setItem(KEY_SIZE, String(px)); } catch (e) { /* refused */ }
+      keep(KEY_SIZE, String(px));
       window.setTimeout(overflow, 50);
     }
     size(px);
 
-    // One mode for the projected window, the view and its previews.
-    function toggle() {
-      var b = document.querySelector("button.txtheme-reveal-toggle");
-      if (b) b.click();
+    // Modes: the view's own, and the room's, the other one when decoupled.
+    var decoupled = stored(KEY_DECOUPLE) === "1";
+    function deckMode() { return document.documentElement.getAttribute("data-theme") || "light"; }
+    function other(m) { return m === "dark" ? "light" : "dark"; }
+    var viewMode = decoupled ? other(deckMode()) : deckMode();
+    function wanted() { return decoupled ? other(viewMode) : viewMode; }
+    function setDeck(mode) {
+      if (deckMode() !== mode) {
+        var b = document.querySelector("button.txtheme-reveal-toggle");
+        if (b) b.click();
+      }
     }
-    function sync() {
+    function paint() {
       if (w.closed) return;
-      var root = document.documentElement, cs = window.getComputedStyle(document.body), mode = root.getAttribute("data-theme") || "light";
-      d.documentElement.setAttribute("data-theme", mode);
-      VARS.forEach(function (v) { d.documentElement.style.setProperty(v, cs.getPropertyValue(v)); });
+      d.documentElement.setAttribute("data-theme", viewMode);
+      bDecouple.setAttribute("aria-pressed", String(decoupled));
+      var mode = deckMode();
       Array.prototype.forEach.call(d.querySelectorAll("iframe"), function (f) {
         try { f.contentWindow.postMessage(JSON.stringify({ namespace: "txtheme", type: "scheme", mode: mode }), "*"); } catch (e) { /* not yet */ }
       });
     }
-    bTheme.addEventListener("click", toggle);
-    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    function toggleGeneral() { viewMode = other(viewMode); setDeck(wanted()); paint(); }
+    bTheme.addEventListener("click", toggleGeneral);
+    bDecouple.addEventListener("click", function () {
+      decoupled = !decoupled;
+      keep(KEY_DECOUPLE, decoupled ? "1" : "0");
+      setDeck(wanted());
+      paint();
+    });
+    // The room's mode changed from its own window (its T, its switch): the view follows.
+    new MutationObserver(function () {
+      if (deckMode() !== wanted()) viewMode = decoupled ? other(deckMode()) : deckMode();
+      paint();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     // The previews are created when the view connects, then reload at times: tell each its mode once loaded.
     new w.MutationObserver(function () {
       Array.prototype.forEach.call(d.querySelectorAll("iframe"), function (f) {
-        if (!f.dataset.txpv) { f.dataset.txpv = "1"; f.addEventListener("load", function () { window.setTimeout(sync, 300); }); }
+        if (!f.dataset.txpv) { f.dataset.txpv = "1"; f.addEventListener("load", function () { window.setTimeout(paint, 300); }); }
       });
     }).observe(d.body, { childList: true, subtree: true });
+    setDeck(wanted());
 
     d.addEventListener("keydown", function (ev) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (ev.key === "t" || ev.key === "T") { toggle(); }
+      // The navigation keys step the slides (the plugin forwards them): they never scroll the notes.
+      if (NAV_KEYS.indexOf(ev.key) >= 0) ev.preventDefault();
+      if (ev.key === "t" || ev.key === "T") { toggleGeneral(); }
       else if (ev.key === "+" || ev.key === "=") { size(px + 2); }
       else if (ev.key === "-" || ev.key === "−") { size(px - 2); }
-      else if (ev.key === "Escape" && (!plan.hidden || !tools.hidden)) { volet(null); ev.stopPropagation(); }
+      else if (ev.key === "Escape" && !plan.hidden) { togglePlan(false); ev.stopPropagation(); }
     }, true);
 
     if (R) {
-      R.on("slidechanged", where);
-      R.on("fragmentshown", where);
-      R.on("fragmenthidden", where);
+      // The projected window's own moves (its keys, a click on it): the view follows them too.
+      R.on("slidechanged", function () { where(); });
+      R.on("paused", function () { noir.hidden = false; bNoir.setAttribute("aria-pressed", "true"); });
+      R.on("resumed", function () { noir.hidden = true; bNoir.setAttribute("aria-pressed", "false"); });
     }
-    sync();
+    paint();
     where();
   }
 })();
