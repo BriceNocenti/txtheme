@@ -163,8 +163,10 @@
 
 /* -- progression: the current card and bullet are lit; a coming bullet shows its marker only ------
  * The current bullet is the accent, and heavier in both modes; before the first step, the bullet
- * shown from the start is the current one. Its weight is a text stroke, not a bolder face: a bold
- * line is wider, rewraps and moves the slide under it. A coming bullet keeps its marker, in the
+ * shown from the start is the current one. Its weight is four text-shadow copies of the glyphs, not
+ * a bolder face: a bold line is wider, rewraps and moves the slide under it. WARNING: not
+ * -webkit-text-stroke either: Firefox on Windows strokes the outlines apart from the fill, and
+ * draws dark arcs inside the curves and a halo on the edges. A coming bullet keeps its marker, in the
  * same colour as the others: only its text waits; the bullets of a card whose statement is still
  * to come show nothing, not even their markers. */
 .reveal section.tx-progressive .tx-carte:has(.current-fragment),
@@ -173,7 +175,8 @@
   background: var(--tx-slide-card-focus); box-shadow: inset 0 0 0 1px var(--tx-slide-card-focus-border); }
 .reveal .tx-carte li:has(> .fragment.current-fragment),
 .reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child:not(:has(> .tx-marge)) > :is(ul, ol) > li:first-child:not(:has(> .fragment)) {
-  color: var(--tx-slide-accent); -webkit-text-stroke: .035em currentColor; }
+  color: var(--tx-slide-accent);
+  text-shadow: .024em 0 currentColor, -.024em 0 currentColor, 0 .012em currentColor, 0 -.012em currentColor; }
 .reveal .tx-carte ol > li:has(> .fragment:not(.visible))::marker { color: transparent; }
 .reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) li::before { visibility: hidden; }
 .reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) ol > li::marker { color: transparent; }
@@ -266,7 +269,7 @@ html.reveal-print .reveal .slides section.tx-struct { display: flex !important; 
 html.reveal-print .reveal .slides section.tx-partie { display: flex !important; flex-direction: column; justify-content: center; height: 100%; }
 html.reveal-print .reveal .tx-carte, html.reveal-print .reveal section.tx-progressive .tx-carte:has(.current-fragment) {
   background: var(--tx-slide-card); border-color: transparent; border-style: solid; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border); }
-html.reveal-print .reveal .tx-carte li { color: inherit !important; -webkit-text-stroke: 0 !important; }
+html.reveal-print .reveal .tx-carte li { color: inherit !important; text-shadow: none !important; }
 html.reveal-print .reveal .tx-carte li::before { visibility: visible !important; }
 
 /* -- a preview in the speaker view (`?receiver`, class set by txtheme-reveal-after.html) ---------- */
