@@ -148,12 +148,18 @@
  *   dashed shell, which needs one, takes the same room. */
 .reveal .tx-carte { background: var(--tx-slide-card); border: 1px solid transparent; box-shadow: inset 0 0 0 1px var(--tx-slide-card-border);
   border-radius: 22px; padding: .55em 1.1em .6em; margin: .3em 0; }
-.reveal .tx-marge { font-weight: 700; font-size: 1.05em; line-height: 1.25; margin: .1em 0 .15em; max-width: 30em; }
+/* DESIGN: the measure, from the width plate (2026-11-08): the statement runs the card's width, the
+ *   bullets and a quotation stop at --tx-slide-measure, 40em by default (~84 characters of DejaVu Sans;
+ *   a deck sets its own with `presentation: mesure:`, diapos.lua), indented under their statement.
+ *   A wider measure makes fewer lines, so `fit` can choose a larger size for the back of the room;
+ *   40em keeps a line short of the edge for the front rows. */
+.reveal .tx-marge { font-weight: 700; font-size: 1.05em; line-height: 1.25; margin: .1em 0 .15em; }
 .reveal .tx-carte ul, .reveal .tx-carte ol { margin: .25em 0 0; padding: 0; }
 .reveal .tx-carte ul { list-style: none; }
 .reveal .tx-carte ol { padding-left: 1.3em; }
 .reveal .tx-carte ol > li::marker { color: var(--tx-slide-accent); font-weight: 700; }
-.reveal .tx-carte li { position: relative; margin: .3em 0; max-width: 32em; line-height: 1.3; }
+.reveal .tx-carte li { position: relative; margin: .3em 0; max-width: var(--tx-slide-measure, 40em); line-height: 1.3; }
+.reveal .tx-carte > .tx-marge ~ :is(ul, ol) { margin-left: 1.2em; }
 .reveal .tx-carte ul > li { padding-left: 1.1em; }
 .reveal .tx-carte ul > li::before { content: ""; position: absolute; left: .1em; top: .5em; width: .42em; height: .42em; border-radius: .12em; background: var(--tx-slide-accent); }
 .reveal .tx-carte li ul > li::before { width: .32em; height: .32em; border-radius: 50%; opacity: .7; }
@@ -164,7 +170,8 @@
 /* -- progression: the current card and bullet are lit; a coming bullet shows its marker only ------
  * The current bullet is the accent, and heavier in both modes; before the first step, the bullet
  * shown from the start is the current one. Its weight is four text-shadow copies of the glyphs, not
- * a bolder face: a bold line is wider, rewraps and moves the slide under it. WARNING: not
+ * a bolder face: a bold line is wider, rewraps and moves the slide under it. The copies stay small
+ * (.016em): past a point, a heavier look reads less sharp, not more prominent. WARNING: not
  * -webkit-text-stroke either: Firefox on Windows strokes the outlines apart from the fill, and
  * draws dark arcs inside the curves and a halo on the edges. A coming bullet keeps its marker, in the
  * same colour as the others: only its text waits; the bullets of a card whose statement is still
@@ -176,7 +183,7 @@
 .reveal .tx-carte li:has(> .fragment.current-fragment),
 .reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child:not(:has(> .tx-marge)) > :is(ul, ol) > li:first-child:not(:has(> .fragment)) {
   color: var(--tx-slide-accent);
-  text-shadow: .024em 0 currentColor, -.024em 0 currentColor, 0 .012em currentColor, 0 -.012em currentColor; }
+  text-shadow: .016em 0 currentColor, -.016em 0 currentColor, 0 .008em currentColor, 0 -.008em currentColor; }
 .reveal .tx-carte ol > li:has(> .fragment:not(.visible))::marker { color: transparent; }
 .reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) li::before { visibility: hidden; }
 .reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) ol > li::marker { color: transparent; }
@@ -191,7 +198,7 @@
  * One radius all round, and the accent rule drawn INSIDE (an inset shadow follows the rounded
  * edge): a thick left border on a rounded box shows straight joins at its two corners. */
 .reveal .tx-citation { position: relative; background: var(--tx-slide-quote-card);
-  box-shadow: inset 6px 0 0 var(--tx-slide-accent), inset 0 0 0 1px var(--tx-slide-card-border); border-radius: 22px; padding: .7em 2.6em .7em 1.6em; margin: .5em 0; max-width: 32em; text-align: left; }
+  box-shadow: inset 6px 0 0 var(--tx-slide-accent), inset 0 0 0 1px var(--tx-slide-card-border); border-radius: 22px; padding: .7em 2.6em .7em 1.6em; margin: .5em 0; max-width: var(--tx-slide-measure, 40em); text-align: left; }
 .reveal .tx-citation::before { content: "\00AB"; position: absolute; right: .25em; top: -.15em; font-size: 4em; line-height: 1;
   color: color-mix(in oklch, var(--tx-slide-accent) 18%, transparent); }
 .reveal .tx-citation p { font-size: 1em; line-height: 1.35; margin: 0; }

@@ -1,4 +1,4 @@
--- PURPOSE: a deck's own main colour and logo, for `format: txtheme-revealjs`.
+-- PURPOSE: a deck's own main colour, logo and text measure, for `format: txtheme-revealjs`.
 -- ROLE: a filter of the revealjs format. It reads the `presentation:` map of the front matter
 --   (mdbooks-presentation merges a course's `_presentation.yml` into it):
 --   - `couleur`: a preset's name (presets.lua, generated from the palette: `ube`, the default,
@@ -8,6 +8,8 @@
 --   - `logo`: a NAME (`ube-sociologie`, a file of logos/ beside this filter) or a path to an .svg:
 --     inlined as `presentation-logo-svg`, which title-slide.html prints, so that its colours can
 --     follow the mode (an <img> inherits no custom property). Any other path stays an <img>.
+--   - `mesure`: the bound of a card's bullets and of a quotation, in em (`36`, `"36em"`; 24 to 60;
+--     the theme's default is 40). Written as `--tx-slide-measure`, which reveal.scss reads.
 -- KEY CONSTRAINTS:
 --   - The dark-mode selector is the one a presentation's head script sets (`data-theme` on
 --     <html>), and its <body>: the body carries `quarto-dark`, a dark hook, on which the theme
@@ -40,6 +42,15 @@ local function read(path)
   f:close()
   text = text:gsub('<%?xml.-%?>', ''):gsub('<!%-%-.-%-%->', '')
   return text:match('(<svg.*</svg>)')
+end
+
+-- A measure in em, or nil: a bare number or `<n>em`, within what a 16:9 slide can hold.
+local function measure(v)
+  local s = str(v)
+  if not s then return nil end
+  local n = tonumber((s:gsub('^%s+', ''):gsub('%s*em%s*$', '')))
+  if n and n >= 24 and n <= 60 then return n end
+  return nil
 end
 
 function Meta(meta)
@@ -75,8 +86,10 @@ function Meta(meta)
   else
     clair = colour(c)
   end
+  local css = {}
+  local m = measure(p.mesure)
+  if m then table.insert(css, 'html:root { --tx-slide-measure: ' .. m .. 'em; }') end
   if clair or sombre then
-    local css = {}
     if clair then table.insert(css, 'html:root { --tx-slide-accent: ' .. clair .. '; }') end
     -- DESIGN: a light colour alone gives the dark one: the same hue, lifted to be read on a dark
     --   ground (the palette's claret goes from L 0.455 to 0.66 the same way).
@@ -84,6 +97,8 @@ function Meta(meta)
     local title = titre and (' --tx-slide-title: ' .. titre .. ';') or ''
     table.insert(css, 'html:root[data-theme="dark"], html:root[data-theme="dark"] body { --tx-slide-accent: '
       .. dark .. ';' .. title .. ' }')
+  end
+  if #css > 0 then
     local includes = meta['header-includes']
     local list = pandoc.List({})
     if includes ~= nil then

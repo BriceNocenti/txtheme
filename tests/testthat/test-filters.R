@@ -48,3 +48,24 @@ test_that("auteur.lua writes the author under the first H1 of a page without a t
   expect_no_match(run(c('title: "T"', 'author: "X"')), "txtheme-byline", fixed = TRUE)
   expect_no_match(run(c("livre: true", 'author: "X"')), "txtheme-byline", fixed = TRUE)
 })
+
+test_that("diapos.lua writes a deck's measure, and only a plausible one", {
+  skip_without_source()
+  pandoc <- Sys.which("pandoc")
+  skip_if(pandoc == "", "pandoc is not on the PATH")
+  f <- file.path(src_root(), "_extensions/txtheme/diapos.lua")
+  head <- function(yaml) {
+    out <- suppressWarnings(system2(pandoc, c("-f", "markdown", "-t", "html", "-s", "--metadata", "title=T",
+                                              "--lua-filter", shQuote(f)),
+                                    input = c("---", yaml, "---", "", "x"), stdout = TRUE, stderr = TRUE))
+    paste(out, collapse = "\n")
+  }
+  expect_match(head(c("presentation:", "  mesure: 36")), "--tx-slide-measure: 36em;", fixed = TRUE)
+  expect_match(head(c("presentation:", "  mesure: \"44em\"")), "--tx-slide-measure: 44em;", fixed = TRUE)
+  # out of range or not a number: nothing written, the theme's 40em stays
+  expect_no_match(head(c("presentation:", "  mesure: 200")), "--tx-slide-measure", fixed = TRUE)
+  expect_no_match(head(c("presentation:", "  mesure: \"40em; color: red\"")), "--tx-slide-measure", fixed = TRUE)
+  # with a colour, both in the one <style>
+  expect_match(head(c("presentation:", "  mesure: 38", "  couleur: \"#336699\"")),
+               "--tx-slide-measure: 38em; } html:root { --tx-slide-accent: #336699;", fixed = TRUE)
+})
