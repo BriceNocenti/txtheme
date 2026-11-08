@@ -18,6 +18,10 @@ KEY CONSTRAINTS:
     plugin carries its state to the projected window. Called directly, the projected window's API
     answers late (a browser throttles a window in the background) and the two can drift apart.
     The view's title and slide count follow the preview's events for the same reason.
+  - The room's step, from the notes alone: each projected line carries `data-etape` (written by
+    mdbooks-presentation's filter); the current step's lines stand out, the coming ones are dimmed,
+    and the notes scroll to the current step. The plugin rewrites the notes at every step: the
+    scroll goes back to the top on a new slide only.
   - A paused (black) screen ignores the navigation keys: the view says so in a banner. The ⟳ button
     puts the room and both previews back on the view's slide, unpaused, out of the overview.
   - The plugin resets its timer on ANY click inside `.speaker-controls-time`: everything of ours in
@@ -166,7 +170,11 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     ".value .tx-projete.tx-n1::before { left: .55em; background: var(--tx-slide-accent); opacity: 1; }",
     ".value > .tx-projete, .value .tx-n-carte > .tx-projete { padding-top: .2em; padding-bottom: .2em; }",
     ".value > .tx-projete > p, .value .tx-n-carte > .tx-projete > p { font-weight: 700; }",
-    ".value .tx-pied-note { font-weight: 400 !important; font-size: .75em; }"
+    ".value .tx-pied-note { font-weight: 400 !important; font-size: .75em; }",
+    /* where the room is (`data-etape`): the current step's lines stand out, the coming ones are dimmed */
+    ".value .tx-etape-courante { background: color-mix(in oklch, var(--tx-slide-accent) 20%, var(--tx-slide-card));",
+    "  box-shadow: inset 10px 0 0 var(--tx-slide-accent); }",
+    ".value li:has(> .tx-etape-avenir), .value .tx-n-carte > .tx-etape-avenir, .value > .tx-etape-avenir { opacity: .45; }"
   ].join("\n");
 
   function store() { try { return window.localStorage; } catch (e) { return null; } }
@@ -373,7 +381,7 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
       var m;
       try { m = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
       if (!m || m.namespace !== "reveal") return;
-      if (/slidechanged|fragmentshown|fragmenthidden/.test(m.eventName)) where(m.state);
+      if (/slidechanged|fragmentshown|fragmenthidden/.test(m.eventName)) { where(m.state); etape(m.state); }
       if (m.eventName === "paused" || m.eventName === "resumed") {
         noir.hidden = m.eventName !== "paused";
         bNoir.setAttribute("aria-pressed", String(m.eventName === "paused"));
@@ -386,7 +394,32 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     }
     value.addEventListener("scroll", overflow);
     w.addEventListener("resize", overflow);
-    new w.MutationObserver(function () { value.scrollTop = 0; window.setTimeout(overflow, 50); window.setTimeout(overflow, 600); })
+    // Where the room is, from the notes alone: each projected line carries the step that shows it
+    //   (`data-etape`, written by mdbooks-presentation's filter); the current step's lines stand out,
+    //   the coming ones are dimmed, and the notes scroll to the current step.
+    // WARNING: the plugin rewrites the notes at EVERY step (fragmentshown posts the whole notes):
+    //   the scroll is reset on a new slide only, never on a step.
+    var vu = null;
+    function etape(st) {
+      var i = st ? { h: st.indexh, v: st.indexv, f: st.indexf } : R.getIndices();
+      var cle = i.h + "/" + i.v, nouvelle = cle !== vu;
+      if (st && nouvelle) return;
+      vu = cle;
+      if (nouvelle) value.scrollTop = 0;
+      var marks = value.querySelectorAll("[data-etape]");
+      if (!marks.length) return;
+      var c = typeof i.f === "number" && i.f >= 0 ? i.f + 1 : 0, courant = null;
+      Array.prototype.forEach.call(marks, function (m) {
+        var k = parseInt(m.getAttribute("data-etape"), 10);
+        m.classList.toggle("tx-etape-courante", k === c);
+        m.classList.toggle("tx-etape-avenir", k > c);
+        if (k === c && !courant) courant = m;
+      });
+      if (!courant || (nouvelle && c === 0)) return;
+      var r = courant.getBoundingClientRect(), b = value.getBoundingClientRect();
+      if (r.top < b.top || r.top > b.top + b.height * 0.6) value.scrollTop += r.top - b.top - b.height * 0.1;
+    }
+    new w.MutationObserver(function () { etape(); window.setTimeout(overflow, 50); window.setTimeout(overflow, 600); })
       .observe(value, { childList: true, subtree: false });
 
     // Size of the notes: A-/A+ and the keys + and -, kept in the browser.
