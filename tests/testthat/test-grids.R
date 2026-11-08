@@ -91,11 +91,12 @@ test_that("every bootstrap property named is one bootstrap emits", {
   expect_length(txtheme:::BS_DARK_VARS, 52L)
 })
 
-test_that("a slot may be painted by a different colour per mode, and two are", {
+test_that("a slot may be painted by a different colour per mode, and three are", {
   # `colour_light` says a slot CHANGES COLOUR with the mode, which is not the same thing as a colour
   # having two values -- that is TX_PALETTE's own light column. Two rows need it, and both for the
   # same reason: on white, bold is loud enough as bold and the accent blue carries the page, while
-  # on a dark ground bold reads weakly and the blue chrome recedes, so both take the gold.
+  # on a dark ground bold reads weakly and the blue chrome recedes, so both take the gold. (A slide
+  # title changes colour with the mode too, but reveal.scss derives it from the deck's main colour.)
   alt <- vapply(txtheme:::TX_SLOTS, function(s)
     if (txtheme:::tx_empty(s$colour_light)) NA_character_ else s$colour_light, character(1))
   expect_setequal(names(alt)[!is.na(alt)], c("bold", "highlight"))

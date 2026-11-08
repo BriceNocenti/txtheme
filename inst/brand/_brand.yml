@@ -40,6 +40,7 @@ color:
     fig-vert: "#58A859"
     preciser: "#ff8700"
     non: "#e61301"
+    logo-ground: "#F4F2EE"
   background:
     dark: "#21252b"
     light: "#FFFFFF"

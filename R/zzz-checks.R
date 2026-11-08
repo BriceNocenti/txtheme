@@ -77,7 +77,7 @@ tx_check_grids <- function() {
     for (k in c("colour", paste0("colour_", TX_MODES)))
       if (!tx_empty(r[[k]]) && !r[[k]] %in% names(TX_PALETTE))
         .tx_stop("slot '", nm, "': `", k, "` = '", r[[k]], "' is in no TX_PALETTE row")
-    if (!r$emit %in% c("chrome", "heading", "prose", "annotation"))
+    if (!r$emit %in% c("chrome", "heading", "prose", "annotation", "slide"))
       .tx_stop("slot '", nm, "': `emit` = '", r$emit, "' is not a generator stage")
     if (!tx_empty(r$ground) && !r$ground %in% names(TX_PALETTE))
       .tx_stop("slot '", nm, "': `ground` = '", r$ground, "' is in no TX_PALETTE row")

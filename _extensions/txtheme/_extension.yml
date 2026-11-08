@@ -69,13 +69,21 @@ contributes:
         - txtheme-annotations.css
       include-in-header:
         - txtheme-reveal.html
+      include-after-body:
+        - txtheme-reveal-after.html
+        - txtheme-tables.html
+        - txtheme-presenter.html
+      template-partials:
+        - title-slide.html
       filters:
         - liens.lua
+        - diapos.lua
       width: 1920
       height: 1080
       margin: 0.04
       center: false
       transition: none
       background-transition: none
-      slide-number: true
+      slide-number: c/t
       hash: true
+      pdf-max-pages-per-slide: 1

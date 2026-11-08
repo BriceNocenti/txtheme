@@ -1,0 +1,28 @@
+<!--
+PURPOSE: clickable table rows in a presentation -- a click lights a row, a second click puts it out;
+  with Ctrl, Cmd or Shift, several rows stay lit.
+ROLE: `include-after-body` of the revealjs format. The light is the class `tx-ligne-active`, which
+  inst/reveal/reveal.scss paints (`--tx-slide-row-active`, the accent rule at the row's start).
+KEY CONSTRAINTS:
+  - Any table, plain or tabxplor's, EXCEPT one inside a webexercises answer block (.tx-reveler):
+    there a click belongs to the exercise.
+  - One listener on the document, so a table a slide builds later is clickable too.
+See: dev/design.md section 8.5.
+-->
+<script>
+(function () {
+  "use strict";
+  document.addEventListener("click", function (ev) {
+    var tr = ev.target.closest && ev.target.closest(".reveal table tbody tr");
+    if (!tr || tr.closest(".tx-reveler")) return;
+    var table = tr.closest("table");
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey) {
+      tr.classList.toggle("tx-ligne-active");
+      return;
+    }
+    var on = tr.classList.contains("tx-ligne-active");
+    table.querySelectorAll("tr.tx-ligne-active").forEach(function (r) { r.classList.remove("tx-ligne-active"); });
+    if (!on) tr.classList.add("tx-ligne-active");
+  });
+})();
+</script>

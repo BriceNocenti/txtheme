@@ -28,7 +28,9 @@ test_that("every generated file says so on its first line, and every hand-writte
             "_extensions/txtheme/txtheme-toggle.html", "_extensions/txtheme/txtheme-scheme.html",
             "_extensions/txtheme/renvoi.lua", "_extensions/txtheme/liens.lua",
             "_extensions/txtheme/auteur.lua", "_extensions/txtheme/txtheme-toc.html",
-            "_extensions/txtheme/txtheme-reveal.html", "inst/reveal/reveal.scss")
+            "_extensions/txtheme/txtheme-reveal.html", "inst/reveal/reveal.scss",
+            "_extensions/txtheme/txtheme-reveal-after.html", "_extensions/txtheme/txtheme-tables.html",
+            "_extensions/txtheme/txtheme-presenter.html", "_extensions/txtheme/title-slide.html")
   for (f in hand)
     expect_match(paste(readLines(file.path(src_root(), f), n = 3L), collapse = " "),
                  "PURPOSE", fixed = TRUE, info = f)
@@ -89,4 +91,63 @@ test_that("the reveal.js theme declares both modes as custom properties, reveal'
   hand <- readLines(file.path(src_root(), "inst/reveal/reveal.scss"), warn = FALSE)
   hand <- hand[!grepl("^ ?[*/]|mask-image", hand)]
   expect_false(any(grepl("#[0-9A-Fa-f]{6}\\b", hand)))
+})
+
+test_that("the slide vocabulary's surfaces are declared in both modes, nowhere but the reveal theme", {
+  skip_without_source()
+  scss <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-reveal.scss"), warn = FALSE)
+  slots <- names(txtheme:::tx_where(TX_SLOTS, "emit", "slide"))
+  expect_true(length(slots) >= 5)
+  for (s in slots) {
+    var <- TX_SLOTS[[s]]$css_var
+    expect_equal(sum(grepl(paste0(var, ":"), scss, fixed = TRUE)), 2L, info = var)  # light, then dark
+  }
+  expect_true(any(grepl("--tx-slide-accent: #A10E2F;", scss, fixed = TRUE)))  # the UBE claret on white
+  expect_true(any(grepl("--tx-slide-accent: #E3636C;", scss, fixed = TRUE)))  # lifted on a dark slide
+  page <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-light.scss"), warn = FALSE)
+  expect_false(any(grepl("--tx-slide-", page, fixed = TRUE)))
+})
+
+test_that("every slide surface derives from the main colour, in both modes", {
+  skip_without_source()
+  rules <- readLines(file.path(src_root(), "inst/reveal/reveal.scss"), warn = FALSE)
+  for (v in c("title", "card", "card-border", "card-focus", "card-focus-border", "chip", "zebra", "rule", "row-active")) {
+    decl <- grep(paste0("--tx-slide-", v, ": oklch(from var("), rules, fixed = TRUE, value = TRUE)
+    expect_equal(length(decl), 2L, info = v)  # light, then dark
+  }
+  # the dark block reaches <body>, which carries `quarto-dark`, a dark hook of the generated sheet
+  expect_true(any(grepl('[data-theme="dark"], [data-theme="dark"] body {', rules, fixed = TRUE)))
+})
+
+test_that("the deck presets and the logo ride in the extension", {
+  skip_without_source()
+  presets <- readLines(file.path(src_root(), "_extensions/txtheme/presets.lua"), warn = FALSE)
+  expect_true(any(grepl("['ube'] = { clair = '#A10E2F', sombre = '#E3636C' }", presets, fixed = TRUE)))
+  expect_true(any(grepl("['or'] = { clair = '#1B7EC2', sombre = '#e6ae02', titre_sombre = '#FEF1A1' }", presets, fixed = TRUE)))
+  # the default preset IS what the slot gives: a deck without `couleur` looks like `couleur: ube`
+  expect_identical(txtheme:::tx_hex(TX_PRESETS$ube$clair, "light"), txtheme:::tx_value(TX_SLOTS$`slide-accent`, "light"))
+  expect_identical(txtheme:::tx_hex(TX_PRESETS$ube$sombre, "dark"), txtheme:::tx_value(TX_SLOTS$`slide-accent`, "dark"))
+  logo <- readLines(file.path(src_root(), "_extensions/txtheme/logos/ube-sociologie.svg"), warn = FALSE)
+  expect_true(any(grepl('class="tx-logo-marque"', logo, fixed = TRUE)))
+  expect_false(any(grepl("<style", logo, fixed = TRUE)))  # inlined, a <style> would leak to the page
+  ext <- readLines(file.path(src_root(), "_extensions/txtheme/_extension.yml"), warn = FALSE)
+  expect_true(any(grepl("diapos.lua", ext, fixed = TRUE)))
+})
+
+test_that("the presentation format carries its title slide, scripts and slide rules", {
+  skip_without_source()
+  ext <- readLines(file.path(src_root(), "_extensions/txtheme/_extension.yml"), warn = FALSE)
+  for (f in c("title-slide.html", "txtheme-reveal-after.html", "txtheme-tables.html", "txtheme-presenter.html"))
+    expect_true(any(grepl(f, ext, fixed = TRUE)), info = f)
+  expect_true(any(grepl("slide-number: c/t", ext, fixed = TRUE)))
+  css <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-reveal.css"), warn = FALSE)
+  for (cls in c(".tx-carte", ".tx-marge", ".tx-fil", ".tx-corps", ".tx-citation", ".tx-tabcarte",
+                ".tx-pied", ".tx-enonce", ".tx-partie", ".tx-titre", "tx-ligne-active", ".tx-apercu"))
+    expect_true(any(grepl(cls, css, fixed = TRUE)), info = cls)
+  # every colour of the slide rules is a custom property, never a literal
+  rules <- readLines(file.path(src_root(), "inst/reveal/reveal.scss"), warn = FALSE)
+  expect_false(any(grepl("#[0-9A-Fa-f]{3,8}\\b", rules[!grepl("^\\s*(/\\*|\\*)", rules)])))
+  tpl <- readLines(file.path(src_root(), "_extensions/txtheme/title-slide.html"), warn = FALSE)
+  expect_true(any(grepl("presentation-notes-titre", tpl, fixed = TRUE)))
+  expect_true(any(grepl("tx-repere-presentateur", tpl, fixed = TRUE)))
 })

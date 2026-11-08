@@ -1,0 +1,98 @@
+<!--
+PURPOSE: what a presentation does once reveal.js runs -- the `T` key for the light/dark switch, and
+  the body of a structured slide (section.tx-struct) sized to its content (`fit`).
+ROLE: `include-after-body` of the revealjs format.
+KEY CONSTRAINTS:
+  - `T` clicks the switch txtheme-reveal.html created, so there is one code path for the mode.
+    Pressed in reveal.js's speaker view, the key is forwarded to the projected window (notes.js
+    `triggerKey`), so the teacher switches the room's mode from their own screen.
+  - `fit` measures a slide only when it is SHOWN: a hidden slide measures zero. It grows a body
+    with little in it and shrinks one that overflows, between two bounds, like webexercises'
+    webex-projection.js. Slides that carry a webexercises answer grid (.tx-reveler-bloc) are left
+    to that script.
+  - `window.txthemeFit(slide)` is public: mdbooks-presentation's `?mesure` script calls it.
+  - In the print view (`?print-pdf`, the shareable PDF) every slide is laid out at once: `fit`
+    sizes them all as soon as reveal.js marks the page `reveal-print`, BEFORE it measures each
+    slide's height to count its pages (two frames later); a slide still too tall is cut to its one
+    page (`pdf-max-pages-per-slide: 1`), never spilled over the next.
+See: dev/design.md section 8.5.
+-->
+<script>
+(function () {
+  "use strict";
+  var GROW = 1.25, SHRINK = 0.75;
+
+  function toggleTheme() {
+    var b = document.querySelector("button.txtheme-reveal-toggle");
+    if (b) b.click();
+  }
+
+  // The room a body's blocks need against the room it has, in layout pixels (offset* ignore the
+  // slide's scale). The gaps a centred or spread body puts between blocks are not counted.
+  function overflows(corps) {
+    if (corps.scrollWidth > corps.clientWidth + 1) return true;
+    var need = 0;
+    for (var c = corps.firstElementChild; c; c = c.nextElementSibling) {
+      var cs = window.getComputedStyle(c);
+      need += c.offsetHeight + parseFloat(cs.marginTop || 0) + parseFloat(cs.marginBottom || 0);
+    }
+    var st = window.getComputedStyle(corps);
+    return need > corps.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) + 1;
+  }
+
+  // WARNING: the bottom of the CONTENT, never the slide's scrollHeight: a reveal.js slide is as tall
+  //   as the presentation (1080 px) whatever it holds.
+  function fit(slide) {
+    if (!slide || !slide.classList || !slide.classList.contains("tx-struct")) return null;
+    if (slide.querySelector(".tx-reveler-bloc")) return null;
+    var corps = slide.querySelector(":scope > .tx-corps");
+    if (!corps || !corps.offsetHeight) return null;
+    // WARNING: reveal.js gives fragments `transition: all`, font-size included: measured right after
+    //   a change, a block is still at its old size. Transitions are off while measuring.
+    slide.classList.add("tx-mesure");
+    corps.style.fontSize = "";
+    var base = parseFloat(window.getComputedStyle(corps).fontSize) || 40;
+    var max = Math.round(base * GROW), min = Math.round(base * SHRINK), px = max;
+    corps.style.fontSize = px + "px";
+    while (px > min && overflows(corps)) { px--; corps.style.fontSize = px + "px"; }
+    var over = overflows(corps);
+    slide.classList.remove("tx-mesure");
+    slide.toggleAttribute("data-tx-deborde", over);
+    return { px: px, base: base, deborde: over };
+  }
+  window.txthemeFit = fit;
+
+  // Print: size every slide the moment the print view starts, before reveal.js measures them.
+  if (/[?&]print-pdf\b/.test(window.location.search)) {
+    var fitAll = function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".reveal .slides section.tx-struct"), fit);
+    };
+    new MutationObserver(function (changes, obs) {
+      if (document.documentElement.classList.contains("reveal-print")) { obs.disconnect(); fitAll(); }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  // A preview in the speaker view shows the slide and nothing of the deck's own chrome.
+  if (/[?&]receiver\b/.test(window.location.search)) document.documentElement.classList.add("tx-apercu");
+
+  function hook() {
+    var R = window.Reveal;
+    if (!R) return;
+    // A preview inside the speaker view (`?receiver`) binds no T: the view forwards its keys to it,
+    // and toggles the projected window itself (txtheme-presenter.html).
+    if (!/[?&]receiver\b/.test(window.location.search)) {
+      R.addKeyBinding({ keyCode: 84, key: "T", description: "Mode clair / sombre" }, toggleTheme);
+    }
+    var now = function () { fit(R.getCurrentSlide()); };
+    if (R.isReady()) now(); else R.on("ready", now);
+    R.on("slidechanged", function (ev) { fit(ev.currentSlide); });
+    R.on("resize", now);
+    R.on("pdf-ready", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".reveal .slides section.tx-struct"), fit);
+    });  // again, once in its page: the fonts may have come in since
+    // The fonts change every measure: once they are in, measure again.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(now);
+  }
+  if (document.readyState === "complete") hook(); else window.addEventListener("load", hook);
+})();
+</script>

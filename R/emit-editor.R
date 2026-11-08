@@ -41,7 +41,15 @@ emit_editor_json <- function(mode = "dark") {
              "editor.tokenColorCustomizations. Editor settings have no include mechanism, so this ",
              "one step is a paste by construction."),
       paste0("The editor's own foreground is a workbench colour, not a token scope: set it with ",
-             "workbench.colorCustomizations, editor.foreground = ", tx_hex("ink", mode), ".")),
-    textMateRules = rules)
+             "workbench.colorCustomizations, editor.foreground = ", tx_hex("ink", mode), "."),
+      paste0("Paste `colorCustomizations` under workbench.colorCustomizations: the NAMED colours the ",
+             "pandoc-span-highlight extension paints a presentation with (the rule of a projected line, ",
+             "the ground of its bold). The extension declares the names and owns no value.")),
+    textMateRules = rules,
+    # DESIGN: the accent of a projected line is `--highlight` (the gold on a dark editor), the bold's
+    #   ground the same gold at a quarter: a presentation in the editor reads like its speaker view.
+    colorCustomizations = list(
+      "pandocSpanHighlight.projectedLine" = tx_hex(tx_slot_colour(TX_SLOTS$highlight, mode), mode),
+      "pandocSpanHighlight.presentationBold" = paste0(tx_hex("gold", mode), "40")))
   strsplit(tx_json(out), "\n", fixed = TRUE)[[1]]
 }

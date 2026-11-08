@@ -50,3 +50,211 @@
 .txtheme-reveal-toggle:not(.alternate)::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708'/%3E%3C/svg%3E"); }
 .txtheme-reveal-toggle.alternate::before       { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278'/%3E%3C/svg%3E"); }
 @media print { .txtheme-reveal-toggle { display: none; } }
+
+/* =================================================================================================
+ * THE SLIDE VOCABULARY -- what mdbooks-presentation's filter emits (and any deck may write by hand):
+ *   section.tx-struct     a content slide: part chip, title over an accent rule, body, foot
+ *   .tx-titre-partie      a slide titled by its part: the number in a pill (.tx-pastille), no chip
+ *   .tx-ponctuelle        a one-off slide (mdbooks' `###`)
+ *   .tx-fil               the part chip (.tx-fil-num: the part's number in an accent pill)
+ *   .tx-corps             the body: ONE card is centred, several are spread with equal gaps
+ *   .tx-carte / .tx-marge a statement (bold, ink) and the bullets it heads, in a card
+ *   .tx-citation (.src)   a projected quotation, in its own warm card, its source under it
+ *   .tx-tabcarte, .tx-champ  a table in a rounded card; its field and source under it
+ *   .tx-pied              the slide's foot, always shown
+ *   section.tx-enonce     a slide that is its title
+ *   section.tx-partie     a part slide (.tx-partie-num, .tx-partie-seance)
+ *   #title-slide.tx-titre the title slide of txtheme's title-slide.html (.tx-bandeau at the foot)
+ *   section.tx-progressive  fragments: the current card and bullet are lit, the coming ones wait
+ * Every colour comes from the deck's main colour, --tx-slide-accent (below), or from the generated
+ * slots. From the design plates the teacher validated (2026-11-08). See dev/design.md 8.5.
+ * ============================================================================================== */
+
+/* -- the deck's main colour -----------------------------------------------------------------------
+ * `--tx-slide-accent` (palette slot `slide-accent`, the UBE claret; a deck names a preset or its own
+ * colour with `presentation.couleur`, written by diapos.lua) paints the title rule, the pills, the
+ * bullets and the current element, and every slide surface DERIVES from it in OKLCH: in light
+ * mode, the accent's hue at a fixed lightness with a small fraction of its chroma, so a card is
+ * barely tinted (the teacher's choice on the plate of 2026-11-08: "neutral surfaces"); in dark
+ * mode, steps of lightness up from the page's own ground, the focus and the title alone taking the
+ * accent's hue. A formula of the accent is no colour literal: it changes with it.
+ * WARNING: the dark block names `body` too: a presentation's <body> carries `quarto-dark`, one of
+ *   the dark hooks, on which the generated sheet declares the slots AGAIN, which would hide a
+ *   value set on <html> alone. */
+:root {
+  --tx-slide-title: oklch(from var(--tx-slide-accent) 0.43 calc(c * 0.9) h);
+  --tx-slide-card: oklch(from var(--tx-slide-accent) 0.978 calc(c * 0.03) h);
+  --tx-slide-card-border: oklch(from var(--tx-slide-accent) 0.90 calc(c * 0.07) h);
+  --tx-slide-card-focus: oklch(from var(--tx-slide-accent) 0.962 calc(c * 0.07) h);
+  --tx-slide-card-focus-border: oklch(from var(--tx-slide-accent) 0.80 calc(c * 0.3) h);
+  --tx-slide-chip: oklch(from var(--tx-slide-accent) 0.955 calc(c * 0.08) h);
+  --tx-slide-zebra: oklch(from var(--tx-slide-accent) 0.968 calc(c * 0.05) h);
+  --tx-slide-rule: oklch(from var(--tx-slide-accent) 0.82 calc(c * 0.15) h);
+  --tx-slide-row-active: oklch(from var(--tx-slide-accent) 0.90 calc(c * 0.45) h);
+}
+[data-theme="dark"], [data-theme="dark"] body {
+  --tx-slide-title: oklch(from var(--tx-slide-accent) 0.88 calc(c * 0.32) h);
+  --tx-slide-card: oklch(from var(--r-background-color) calc(l + 0.027) c h);
+  --tx-slide-card-border: oklch(from var(--r-background-color) calc(l + 0.097) calc(c + 0.002) h);
+  --tx-slide-card-focus: oklch(from var(--r-background-color) calc(l + 0.072) calc(c + 0.005) h);
+  --tx-slide-card-focus-border: oklch(from var(--tx-slide-accent) min(l, 0.68) calc(c * 0.8) h);
+  --tx-slide-chip: oklch(from var(--r-background-color) calc(l + 0.057) calc(c + 0.007) h);
+  --tx-slide-zebra: oklch(from var(--r-background-color) calc(l + 0.037) calc(c + 0.005) h);
+  --tx-slide-rule: oklch(from var(--r-background-color) calc(l + 0.187) calc(c + 0.007) h);
+  --tx-slide-row-active: oklch(from var(--tx-slide-accent) 0.40 calc(c * 0.45) h);
+}
+
+/* -- grounds: flat on content slides, a corner of accent on title and part slides ---------------- */
+.reveal-viewport.tx-fond-fort {
+  background: radial-gradient(110% 100% at 0% 100%, color-mix(in oklch, var(--tx-slide-accent) 12%, var(--r-background-color)) 0%, var(--r-background-color) 60%) var(--r-background-color);
+}
+
+/* -- a content slide: chip, title over its rule, body; the foot pinned at the bottom ------------- */
+.reveal .slides section.tx-struct.present { display: flex !important; flex-direction: column; height: 100%; padding-top: 0; }
+.reveal section.tx-struct > h2 { margin: 0; padding-bottom: .3em; position: relative; color: var(--tx-slide-title); text-align: left; }
+.reveal section.tx-struct > h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--tx-slide-accent); }
+.reveal section.tx-struct > h2 .tx-tete, .reveal section.tx-struct > h2 .tx-suite { display: inline-block; }
+.reveal h1 .num, .reveal h2 .num { color: var(--tx-slide-accent); }
+/* A slide titled by its part: the part's number in an accent pill, as in the part chip. */
+.reveal section.tx-struct > h2 .num.tx-pastille { display: inline-grid; place-items: center; min-width: 1.45em; height: 1.45em; padding: 0 .3em;
+  border-radius: 999px; background: var(--tx-slide-accent); color: var(--r-background-color); font-size: .78em; font-weight: 800; vertical-align: .12em; margin-right: .15em; }
+[data-theme="dark"] .reveal h1 .num, [data-theme="dark"] .reveal h2 .num { font-weight: 800; }
+
+.reveal .tx-fil { order: -1; align-self: flex-start; display: inline-flex; align-items: center; gap: .5em; margin: 0 0 .9em;
+  font-size: .5em; color: var(--tx-slide-muted); background: var(--tx-slide-chip); border-radius: 999px; padding: .25em .9em .25em .35em; }
+.reveal .tx-fil:not(:has(.tx-fil-num)) { padding-left: .9em; }
+.reveal .tx-fil-num { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 999px;
+  background: var(--tx-slide-accent); color: var(--r-background-color); font-weight: 700; }
+
+.reveal .tx-corps { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: .7em 0 1.4em; min-height: 0; text-align: left; }
+.reveal .tx-corps > :first-child { margin-top: 0; }
+.reveal .tx-corps > :last-child { margin-bottom: 0; }
+.reveal .tx-corps:has(> :nth-child(2)) { justify-content: space-evenly; }
+.reveal .tx-corps > .tx-citation, .reveal .tx-corps > .tx-bloc-tableau, .reveal .tx-corps > .tx-figure { align-self: flex-start; }
+
+.reveal .tx-pied { position: absolute; bottom: .9em; left: 1.6em; right: 5em; display: flex; align-items: flex-end; gap: 1em;
+  font-size: .5em; color: var(--tx-slide-muted); text-align: left; }
+.reveal .tx-pied p { margin: 0; }
+.reveal .tx-pied img { max-height: 6em; margin: 0 0 0 .6em; vertical-align: bottom; }
+.reveal .tx-pied strong { color: inherit; }
+
+/* -- a statement slide: the title IS the slide ---------------------------------------------------- */
+.reveal section.tx-enonce > h2 { margin: auto 0 !important; font-size: 2em; line-height: 1.15; max-width: 24ch; text-wrap: balance; }
+
+/* -- cards ----------------------------------------------------------------------------------------- */
+.reveal .tx-carte { background: var(--tx-slide-card); border: 1px solid var(--tx-slide-card-border); border-radius: 22px; padding: .55em 1.1em .6em; margin: .3em 0; }
+.reveal .tx-marge { font-weight: 700; font-size: 1.05em; line-height: 1.25; margin: .1em 0 .15em; max-width: 30em; }
+.reveal .tx-carte ul, .reveal .tx-carte ol { margin: .25em 0 0; padding: 0; }
+.reveal .tx-carte ul { list-style: none; }
+.reveal .tx-carte ol { padding-left: 1.3em; }
+.reveal .tx-carte ol > li::marker { color: var(--tx-slide-accent); font-weight: 700; }
+.reveal .tx-carte li { position: relative; margin: .3em 0; max-width: 32em; line-height: 1.3; }
+.reveal .tx-carte ul > li { padding-left: 1.1em; }
+.reveal .tx-carte ul > li::before { content: ""; position: absolute; left: .1em; top: .5em; width: .42em; height: .42em; border-radius: .12em; background: var(--tx-slide-accent); }
+.reveal .tx-carte li ul > li::before { width: .32em; height: .32em; border-radius: 50%; opacity: .7; }
+.reveal .tx-carte li blockquote { width: auto; margin: 0; padding: 0 0 0 .6em; border-left: 3px solid var(--tx-quote-rule); color: inherit; font-style: normal; }
+.reveal .tx-carte li blockquote p { margin: 0; }
+.reveal .tx-carte li p { margin: 0; }
+
+/* -- progression: the current card and bullet are lit; a coming bullet shows its marker only ------
+ * The current bullet is the accent, in bold, in both modes; before the first step, the bullet shown
+ * from the start is the current one. A coming bullet keeps its marker, in the same colour as the
+ * others: only its text waits. */
+.reveal section.tx-progressive .tx-carte:has(.current-fragment),
+.reveal section.tx-progressive .tx-carte.current-fragment,
+.reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child {
+  background: var(--tx-slide-card-focus); border-color: var(--tx-slide-card-focus-border); }
+.reveal .tx-carte li:has(> .fragment.current-fragment),
+.reveal section.tx-progressive:not(:has(.current-fragment)) .tx-corps > .tx-carte:first-child:not(:has(> .tx-marge)) > :is(ul, ol) > li:first-child:not(:has(> .fragment)) {
+  color: var(--tx-slide-accent); font-weight: 700; }
+.reveal .tx-carte ol > li:has(> .fragment:not(.visible))::marker { color: transparent; }
+/* A card still to come keeps its place: an empty dashed shell. */
+.reveal .tx-carte.fragment:not(.visible) { opacity: 1; visibility: visible; background: transparent; border-style: dashed; }
+.reveal .tx-carte.fragment:not(.visible) > * { visibility: hidden; }
+.reveal .tx-carte:has(> .tx-marge.fragment:not(.visible)) { background: transparent; border-style: dashed; }
+
+/* -- a projected quotation: its own warm card ---------------------------------------------------
+ * One radius all round, and the accent rule drawn INSIDE (an inset shadow follows the rounded
+ * edge): a thick left border on a rounded box shows straight joins at its two corners. */
+.reveal .tx-citation { position: relative; background: var(--tx-slide-quote-card); border: 1px solid var(--tx-slide-card-border);
+  box-shadow: inset 6px 0 0 var(--tx-slide-accent); border-radius: 22px; padding: .7em 2.6em .7em 1.6em; margin: .5em 0; max-width: 32em; text-align: left; }
+.reveal .tx-citation::before { content: "\00AB"; position: absolute; right: .25em; top: -.15em; font-size: 4em; line-height: 1;
+  color: color-mix(in oklch, var(--tx-slide-accent) 18%, transparent); }
+.reveal .tx-citation p { font-size: 1em; line-height: 1.35; margin: 0; }
+.reveal .tx-citation .src { display: block; font-size: .62em; color: var(--tx-slide-muted); margin-top: .7em; }
+
+/* -- tables: a rounded card, horizontal and thin vertical rules, zebra, the clicked row on top --- */
+.reveal .tx-tabcarte { display: inline-block; background: var(--tx-slide-card); border: 1px solid var(--tx-slide-rule); border-radius: 18px; overflow: hidden; margin-top: .3em; }
+.reveal .tx-tabcarte table { border-collapse: separate; border-spacing: 0; font-size: .8em; width: auto; margin: 0; }
+.reveal .tx-tabcarte th { font-size: .82em; font-weight: 700; color: var(--tx-bold); text-align: center; vertical-align: bottom;
+  background: color-mix(in oklch, var(--tx-slide-accent) 9%, var(--tx-slide-card)); border-bottom: 2px solid var(--tx-slide-rule); padding: .55em .9em; }
+.reveal .tx-tabcarte td { border-bottom: 1px solid var(--tx-slide-card-border); padding: .5em .9em; }
+.reveal .tx-tabcarte td + td, .reveal .tx-tabcarte th + th { border-left: 1px solid var(--tx-slide-card-border); }
+.reveal .tx-tabcarte tbody tr:nth-child(even) td { background: var(--tx-slide-zebra); }
+.reveal .tx-tabcarte tr:last-child td { border-bottom: none; }
+.reveal .tx-tabcarte td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.reveal .tx-champ { font-size: .5em; color: var(--tx-slide-muted); margin-top: .6em; line-height: 1.4; max-width: 60em; }
+.reveal .tx-champ strong { color: var(--r-main-color); font-weight: 600; }
+.reveal table tbody tr { cursor: pointer; }
+.reveal table tbody tr.tx-ligne-active > td, .reveal table tbody tr.tx-ligne-active > th { background: var(--tx-slide-row-active) !important; }
+.reveal table tbody tr.tx-ligne-active > :first-child { box-shadow: inset 6px 0 0 var(--tx-slide-accent); }
+.reveal .tx-reveler table tbody tr { cursor: auto; }
+
+.reveal .tx-figure img { max-height: 12em; max-width: 100%; margin: 0; }
+.reveal .tx-figure figcaption { font-size: .5em; color: var(--tx-slide-muted); }
+
+/* -- a part slide: the number, the title over a short rule, the session line at the foot -------- */
+.reveal .slides section.tx-partie.present { display: flex !important; flex-direction: column; justify-content: center; top: 0 !important; height: 100%; padding: 0 1.4em; text-align: left; }
+.reveal section.tx-partie h1 { font-size: 1.7em; color: var(--tx-slide-title); margin: .3em 0 0; text-align: left; max-width: 24ch; text-wrap: balance; }
+.reveal section.tx-partie h1::after { content: ""; display: block; width: 1.5em; height: 5px; border-radius: 3px; background: var(--tx-slide-accent); margin-top: .5em; }
+.reveal .tx-partie-num { order: -1; font-size: 5em; font-weight: 700; line-height: .9; color: color-mix(in oklch, var(--tx-slide-accent) 60%, transparent); }
+.reveal .tx-partie-seance { position: absolute; left: 1.4em; bottom: 1.3em; font-size: .5em; color: var(--tx-slide-muted); }
+.reveal .tx-partie-seance strong { color: var(--r-main-color); font-weight: 600; }
+
+/* -- the title slide (txtheme's title-slide.html) ----------------------------------------------- */
+.reveal .slides section#title-slide.tx-titre { top: 0 !important; height: 100%; text-align: left; }
+.reveal .tx-titre-bloc { position: absolute; inset: 0; padding: 1.2em 1.4em 3.2em; display: flex; flex-direction: column; justify-content: center; }
+.reveal .tx-titre-cours { font-size: .62em; color: var(--tx-slide-accent); font-weight: 600; margin-bottom: .25em; }
+.reveal .tx-titre-seance { font-size: .95em; color: var(--tx-slide-accent); font-weight: 700; margin-bottom: .45em; }
+.reveal section#title-slide.tx-titre h1.title { font-size: 2.3em; line-height: 1.08; color: var(--tx-slide-title); margin: 0; max-width: 21ch; text-wrap: balance; text-align: left; }
+.reveal section#title-slide.tx-titre .subtitle { font-size: .95em; color: var(--r-main-color); opacity: .85; margin: .7em 0 0; text-align: left; }
+.reveal .tx-titre-filet { width: 3.2em; height: 6px; border-radius: 3px; background: var(--tx-slide-accent); margin: 1.1em 0 0; }
+.reveal .tx-bandeau { position: absolute; left: 1.4em; right: 2.6em; bottom: 1em; display: flex; align-items: center; gap: 1.2em;
+  border-top: 1px solid var(--tx-slide-card-border); padding-top: .8em; font-size: .5em; color: var(--tx-slide-muted); }
+.reveal .tx-bandeau img { height: 5.2em; margin: 0; padding: .25em .5em; border-radius: .6em; background: transparent; }
+[data-theme="dark"] .reveal .tx-bandeau img { background: var(--tx-slide-logo-ground); }
+/* The department's logo, inlined as SVG (diapos.lua): its grey follows the ink and its claret the
+ * mode, so it needs no pastille. A bitmap logo keeps one on a dark slide. */
+.reveal .tx-bandeau svg.tx-logo { height: 5.2em; width: auto; flex: none; }
+.reveal svg.tx-logo .tx-logo-encre { fill: var(--r-main-color); }
+.reveal svg.tx-logo .tx-logo-filet { stroke: var(--r-main-color); }
+.reveal svg.tx-logo .tx-logo-marque { fill: var(--tx-logo-marque); }
+
+.reveal .tx-bandeau-col { display: flex; flex-direction: column; gap: .15em; }
+.reveal .tx-bandeau-col b { color: var(--r-main-color); font-weight: 600; }
+.reveal .tx-bandeau-col.tx-droite { margin-left: auto; text-align: right; }
+.reveal .tx-repere-presentateur { position: absolute; top: .4em; left: 1.4em; font-size: .32em; color: var(--tx-slide-muted);
+  border: 1px solid var(--tx-slide-card-border); border-radius: 999px; padding: .1em .8em; }
+/* `fit` (txtheme-reveal-after.html) measures with transitions off: a fragment's `transition: all`
+ * would otherwise hand it the old font size. */
+.reveal section.tx-mesure, .reveal section.tx-mesure * { transition: none !important; }
+
+/* -- print: the shareable PDF (reveal.js's `?print-pdf` view, every step shown) --------------------
+ * Every slide is laid out at once, one `.pdf-page` each (`pdf-max-pages-per-slide: 1`), each one the
+ * slide's own height, so that `fit` can size it before reveal.js measures it. The ground of a title or a part slide goes
+ * on its own page (the viewport's state is the first slide's, and would tint every page), and no
+ * element is "current" -- the PDF shows each slide as it ends. */
+html.reveal-print .reveal-viewport.tx-fond-fort { background: var(--r-background-color); }
+/* WARNING: reveal.js paints each `.pdf-page` with an inline white background: only !important wins. */
+html.reveal-print .pdf-page:has(> section[data-state~="tx-fond-fort"]) {
+  background: radial-gradient(110% 100% at 0% 100%, color-mix(in oklch, var(--tx-slide-accent) 12%, var(--r-background-color)) 0%, var(--r-background-color) 60%) var(--r-background-color) !important;
+}
+html.reveal-print .reveal .slides section.tx-struct { display: flex !important; flex-direction: column; height: var(--slide-height, 1080px); padding-top: 0; }
+html.reveal-print .reveal .slides section.tx-partie { display: flex !important; flex-direction: column; justify-content: center; height: 100%; }
+html.reveal-print .reveal .tx-carte, html.reveal-print .reveal section.tx-progressive .tx-carte:has(.current-fragment) {
+  background: var(--tx-slide-card); border-color: var(--tx-slide-card-border); border-style: solid; }
+html.reveal-print .reveal .tx-carte li { color: inherit !important; font-weight: inherit !important; }
+
+/* -- a preview in the speaker view (`?receiver`, class set by txtheme-reveal-after.html) ---------- */
+.tx-apercu .txtheme-reveal-toggle, .tx-apercu .reveal .controls, .tx-apercu .reveal .progress,
+.tx-apercu .reveal .slide-number, .tx-apercu .slide-menu-button, .tx-apercu .tx-repere-presentateur { display: none !important; }

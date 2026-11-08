@@ -49,6 +49,9 @@ color:
     fig-vert: "#58A859"
     preciser: "#ff8700"
     non: "#e61301"
+    quote-card: "#342D21"
+    logo-ground: "#F4F2EE"
+    ube-claret: "#E3636C"
   background: page
   foreground: ink
   primary: accent

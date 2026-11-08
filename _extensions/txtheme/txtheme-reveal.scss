@@ -48,6 +48,11 @@ $presentation-heading-font: $font-family-sans-serif;
   --tx-inline-code-pill: rgba(165,74,20,0.2);
   --tx-code-ground: #F4F4EF;
   --highlight: #1B7EC2;
+  --tx-slide-muted: rgba(52,51,44,0.72);
+  --tx-slide-quote-card: #FCF6EC;
+  --tx-slide-logo-ground: #F4F2EE;
+  --tx-slide-accent: #A10E2F;
+  --tx-logo-marque: #A10E2F;
 }
 
 html[data-bs-theme="dark"], body.quarto-dark, [data-theme="dark"], html.dark {
@@ -81,4 +86,9 @@ html[data-bs-theme="dark"], body.quarto-dark, [data-theme="dark"], html.dark {
   --tx-inline-code-pill: rgba(252,152,103,0.2);
   --tx-code-ground: #1f1f1f;
   --highlight: #e6ae02;
+  --tx-slide-muted: rgba(205,203,188,0.72);
+  --tx-slide-quote-card: #342D21;
+  --tx-slide-logo-ground: #F4F2EE;
+  --tx-slide-accent: #E3636C;
+  --tx-logo-marque: #E3636C;
 }

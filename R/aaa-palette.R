@@ -109,7 +109,14 @@ TX_PALETTE <- tx_grid(tx_tribble(
   "fig-bleu"     , "#3798E6", "oklch 0.660 0.146 247.0", "0.660 0.146 247.0", NA       , NA                       , NA                 , "the hue of the mark itself, as ggfacto draws it"                                        , NA,
   "fig-vert"     , "#58A859", "oklch 0.660 0.138 144.0", "0.661 0.138 144.1", NA       , NA                       , NA                 , "the hue of the mark itself, as ggfacto draws it"                                        , NA,
   "preciser"     , "#ff8700", NA                    , "0.743 0.182  56.0", NA       , NA                       , NA                 , "the maintainer's Zettlr palette"                                                       , NA,
-  "non"          , "#e61301", NA                    , "0.585 0.234  30.0", NA       , NA                       , NA                 , "the maintainer's Zettlr palette"                                                       , NA
+  "non"          , "#e61301", NA                    , "0.585 0.234  30.0", NA       , NA                       , NA                 , "the maintainer's Zettlr palette"                                                       , NA,
+
+  # --- the slides: what `format: txtheme-revealjs` paints with besides the deck's main colour ----------------------------------------------------------------------------
+  # Every other slide surface (cards, contours, chip, zebra, table rules, the clicked row, the title) is DERIVED from the main colour in OKLCH by inst/reveal/reveal.scss:
+  # in light mode the accent's hue at a fixed lightness and a fraction of its chroma, in dark mode steps up from the page's ground. These rows are what no formula gives.
+  "quote-card"   , "#342D21", "oklch 0.300 0.022 80" , "0.301 0.023  81.0", "#FCF6EC", "oklch 0.975 0.014 80"   , "0.975 0.015  80.7", "planche v3"                                                                            , "a quotation's card is WARM, the one surface off the accent's hue: it is someone else's voice",
+  "logo-ground"  , "#F4F2EE", "oklch 0.962 0.006 95" , "0.962 0.006  84.6", NA       , NA                       , NA                 , "planche v3: the pale pill a bitmap logo sits on in dark mode"                           , "a PNG logo is drawn for white paper; on a dark slide it sits on this. The SVG logo (inst/logos/) needs none: its colours follow the mode",
+  "ube-claret"   , "#E3636C", "oklch 0.660 0.160 18" , "0.661 0.160  18.3", "#A10E2F", "oklch 0.455 0.175 18"   , "0.455 0.175  18.0", "the UBE charter's claret (the quadri logo), lifted for a dark slide"                     , "the logo's mark, and a deck's default main colour in light mode: on a dark slide the same red at L 0.66 still reads as itself"
 ))
 
 
@@ -191,9 +198,29 @@ TX_SLOTS <- tx_grid(tx_tribble(
   "an-fig-violet"   , "fig-violet"   , NA           , "annotation", "page" , NA                     , NA                         , NA                    , "--fig-violet"   , NA                , NA                 , NA    , NA                                    , NA,
   "an-fig-orange"   , "fig-orange"   , NA           , "annotation", "page" , NA                     , NA                         , NA                    , "--fig-orange"   , NA                , NA                 , NA    , NA                                    , NA,
   "an-fig-bleu"     , "fig-bleu"     , NA           , "annotation", "page" , NA                     , NA                         , NA                    , "--fig-bleu"     , NA                , NA                 , NA    , NA                                    , NA,
-  "an-fig-vert"     , "fig-vert"     , NA           , "annotation", "page" , NA                     , NA                         , NA                    , "--fig-vert"     , NA                , NA                 , NA    , NA                                    , NA
+  "an-fig-vert"     , "fig-vert"     , NA           , "annotation", "page" , NA                     , NA                         , NA                    , "--fig-vert"     , NA                , NA                 , NA    , NA                                    , NA,
+
+  # --- the slides: what inst/reveal/reveal.scss paints the presentation vocabulary with (cards, chips, tables) ------------------------------------------------
+  "slide-muted"     , "ink"          , NA           , "slide"     , "page" , NA                     , NA                         , NA                    , "--tx-slide-muted", NA                , NA                 , 0.72  , NA                                    , "the quiet lines: a part line, a source, a field, the band under a title",
+  "slide-quote-card", "quote-card"   , NA           , "slide"     , NA     , NA                     , NA                         , NA                    , "--tx-slide-quote-card", NA                , NA                 , NA    , NA                                    , NA,
+  "slide-logo-ground", "logo-ground"  , NA           , "slide"     , NA     , NA                     , NA                         , NA                    , "--tx-slide-logo-ground", NA                , NA                 , NA    , NA                                    , NA,
+  "slide-accent"    , "ube-claret"   , NA           , "slide"     , "page" , NA                     , NA                         , NA                    , "--tx-slide-accent", NA                , NA                 , NA    , NA                                    , "a deck's main colour, which every slide surface derives from (reveal.scss); a deck sets its own with `presentation.couleur`",
+  "slide-logo-mark" , "ube-claret"   , NA           , "slide"     , "page" , NA                     , NA                         , NA                    , "--tx-logo-marque", NA                , NA                 , NA    , NA                                    , "the claret of the inline SVG logo; its grey follows the ink"
 ))
 
+
+# === SECTION: the deck presets ====================================================================
+# A deck's main colour, by name (`presentation: couleur: or`): diapos.lua reads them from the
+# generated _extensions/txtheme/presets.lua. Each cell is a colour of TX_PALETTE, taken in the mode
+# it serves; `titre_sombre`, when given, replaces the dark slide title reveal.scss derives from the
+# accent.
+# preset        the name a deck writes
+# clair/sombre  the main colour on a light / a dark slide
+TX_PRESETS <- tx_grid(tx_tribble(
+  ~preset, ~clair      , ~sombre     , ~titre_sombre, ~why,
+  "ube"  , "ube-claret", "ube-claret", NA           , "the default, what the slot slide-accent already gives: the UBE claret, lifted on a dark slide, whose titles take a pale rose of the same hue",
+  "or"   , "accent"    , "gold"      , "heading-1"  , "txtheme's pages: the blue accent on white, the gold on a dark slide under pale-yellow titles"
+))
 
 # === SECTION: the brand roles =====================================================================
 # One row per key in a Quarto `_brand.yml` -- a fourth vocabulary, and so a fourth grid: `primary`

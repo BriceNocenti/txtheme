@@ -1,0 +1,63 @@
+$-- PURPOSE: the title slide of `format: txtheme-revealjs` -- course and session above the title, the
+$--   title, its subtitle and a rule, then a band at the foot (logo, author and email, programme and year).
+$-- ROLE: a `template-partials` of the revealjs format. It reads the `presentation:` map a session's
+$--   front matter carries (merged by mdbooks-presentation with the course's _presentation.yml):
+$--   `cours`, `seance`, `formation`, `annee`, `logo` (an SVG named or pointed to is inlined by
+$--   diapos.lua, as `presentation-logo-svg`). Without it (a formations_stat deck), the band
+$--   holds the authors and the date, as Quarto's own title slide did.
+$-- KEY CONSTRAINTS:
+$--   - `presentation-notes-titre` (written by mdbooks' filter) is the title slide's speaker notes:
+$--     Quarto would otherwise make an empty slide of the notes before the first heading.
+$--   - `presentation-presentateur` marks the HTML that carries notes, discreetly, so the teacher never
+$--     shares the wrong file.
+$-- See: dev/design.md section 8.5.
+<section id="$idprefix$title-slide"$for(title-slide-attributes/pairs)$ $it.key$="$it.value$"$endfor$ class="quarto-title-block tx-titre" data-state="tx-fond-fort">
+<div class="tx-titre-bloc">
+$if(presentation.cours)$
+  <div class="tx-titre-cours">$presentation.cours$</div>
+$endif$
+$if(presentation.seance)$
+  <div class="tx-titre-seance">Séance $presentation.seance$</div>
+$endif$
+  <h1 class="title">$title$</h1>
+$if(subtitle)$
+  <p class="subtitle">$subtitle$</p>
+$endif$
+  <div class="tx-titre-filet"></div>
+</div>
+<div class="tx-bandeau">
+$if(presentation-logo-svg)$
+  $presentation-logo-svg$
+$elseif(presentation.logo)$
+  <img src="$presentation.logo$" alt="">
+$endif$
+  <div class="tx-bandeau-col">
+$for(by-author)$
+    <b>$if(by-author.name.literal)$$by-author.name.literal$$endif$</b>
+$if(by-author.email)$
+    <span>$by-author.email$</span>
+$endif$
+$endfor$
+  </div>
+  <div class="tx-bandeau-col tx-droite">
+$if(presentation.formation)$
+    <b>$presentation.formation$</b>
+$if(presentation.annee)$
+    <span>$presentation.annee$</span>
+$endif$
+$else$
+$if(date)$
+    <span>$date$</span>
+$endif$
+$endif$
+  </div>
+</div>
+$if(presentation-presentateur)$
+<span class="tx-repere-presentateur" title="Ce fichier contient les notes : ne pas le partager">avec notes</span>
+$endif$
+$if(presentation-notes-titre)$
+<aside class="notes">
+$presentation-notes-titre$
+</aside>
+$endif$
+</section>
