@@ -62,11 +62,13 @@ contributes:
         - renvoi.lua
         - liens.lua
         - auteur.lua
+        - tableaux.lua
     revealjs:
       theme: [txtheme-reveal.scss]
       css:
         - txtheme-reveal.css
         - txtheme-annotations.css
+        - txtheme-tabxplor.css
       include-in-header:
         - txtheme-reveal.html
       include-after-body:
@@ -78,6 +80,7 @@ contributes:
       filters:
         - liens.lua
         - diapos.lua
+        - tableaux.lua
       width: 1920
       height: 1080
       margin: 0.04

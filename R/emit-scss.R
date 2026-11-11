@@ -369,6 +369,21 @@ emit_reveal_css <- function(hand, path = ".") {
 }
 
 
+# --- tabxplor's cell colours, for the slides -------------------------------------------------------
+
+# DESIGN: tab_css() is the single source of a table's colours (design.md section 9): this file is its
+#   own output, copied unchanged, so that every deck has the colours of a pasted tab_md() table
+#   (`[40 %]{.m1}`) with no stylesheet of its own. The "cells" format carries the bare cell classes
+#   only, light then the dark hooks txtheme shares with tabxplor.
+emit_tabxplor_css <- function() {
+  css <- tabxplor::tab_css(theme = "auto", format = "cells", style_tag = FALSE)
+  c(tx_banner(c("", "tabxplor's cell colours for `format: txtheme-revealjs`: the output of",
+                "tabxplor::tab_css(theme = \"auto\", format = \"cells\"), copied unchanged."),
+              style = "/*"),
+    "", strsplit(css, "\n", fixed = TRUE)[[1]])
+}
+
+
 # --- the deck presets -----------------------------------------------------------------------------
 
 # The named main colours a deck may ask for (TX_PRESETS), as the Lua table diapos.lua loads.

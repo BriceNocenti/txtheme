@@ -30,7 +30,8 @@ test_that("every generated file says so on its first line, and every hand-writte
             "_extensions/txtheme/auteur.lua", "_extensions/txtheme/txtheme-toc.html",
             "_extensions/txtheme/txtheme-reveal.html", "inst/reveal/reveal.scss",
             "_extensions/txtheme/txtheme-reveal-after.html", "_extensions/txtheme/txtheme-tables.html",
-            "_extensions/txtheme/txtheme-presenter.html", "_extensions/txtheme/title-slide.html")
+            "_extensions/txtheme/txtheme-presenter.html", "_extensions/txtheme/title-slide.html",
+            "_extensions/txtheme/tableaux.lua")
   for (f in hand)
     expect_match(paste(readLines(file.path(src_root(), f), n = 3L), collapse = " "),
                  "PURPOSE", fixed = TRUE, info = f)
@@ -141,7 +142,7 @@ test_that("the presentation format carries its title slide, scripts and slide ru
     expect_true(any(grepl(f, ext, fixed = TRUE)), info = f)
   expect_true(any(grepl("slide-number: c/t", ext, fixed = TRUE)))
   css <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-reveal.css"), warn = FALSE)
-  for (cls in c(".tx-carte", ".tx-marge", ".tx-fil", ".tx-corps", ".tx-citation", ".tx-tabcarte",
+  for (cls in c(".tx-carte", ".tx-marge", ".tx-fil", ".tx-corps", ".tx-citation", ".tx-tabcarte", ".tx-colonnes",
                 ".tx-pied", ".tx-enonce", ".tx-partie", ".tx-titre", "tx-ligne-active", ".tx-apercu"))
     expect_true(any(grepl(cls, css, fixed = TRUE)), info = cls)
   # every colour of the slide rules is a custom property, never a literal
@@ -150,4 +151,16 @@ test_that("the presentation format carries its title slide, scripts and slide ru
   tpl <- readLines(file.path(src_root(), "_extensions/txtheme/title-slide.html"), warn = FALSE)
   expect_true(any(grepl("presentation-notes-titre", tpl, fixed = TRUE)))
   expect_true(any(grepl("tx-repere-presentateur", tpl, fixed = TRUE)))
+})
+
+
+test_that("the slides carry tabxplor's cell colours, copied from tab_css()", {
+  skip_without_source()
+  skip_if_not_installed("tabxplor")
+  ext <- readLines(file.path(src_root(), "_extensions/txtheme/_extension.yml"), warn = FALSE)
+  expect_true(any(grepl("txtheme-tabxplor.css", ext, fixed = TRUE)))
+  css <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-tabxplor.css"), warn = FALSE)
+  expect_true(any(grepl("^\\.p1\\{color:#", css)))
+  expect_false(any(grepl("tabxplor-tab", css, fixed = TRUE)))  # design.md section 9: no tabxplor selector
+  expect_true(any(grepl("body.quarto-dark .m1", css, fixed = TRUE)))
 })

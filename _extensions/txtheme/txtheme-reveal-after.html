@@ -31,12 +31,24 @@ See: dev/design.md section 8.5.
   // slide's scale). The gaps a centred or spread body puts between blocks are not counted.
   function overflows(corps) {
     if (corps.scrollWidth > corps.clientWidth + 1) return true;
-    var need = 0;
-    for (var c = corps.firstElementChild; c; c = c.nextElementSibling) {
-      var cs = window.getComputedStyle(c);
-      need += c.offsetHeight + parseFloat(cs.marginTop || 0) + parseFloat(cs.marginBottom || 0);
-    }
     var st = window.getComputedStyle(corps);
+    var need = 0;
+    if (st.display === "grid") {
+      // DESIGN: two columns (section.tx-colonnes): side by side cards share a row, so the need is
+      //   the sum of the ROWS, each as tall as its tallest block, plus the gaps between them.
+      var rows = {};
+      for (var g = corps.firstElementChild; g; g = g.nextElementSibling) {
+        rows[g.offsetTop] = Math.max(rows[g.offsetTop] || 0, g.offsetHeight);
+      }
+      var tops = Object.keys(rows);
+      tops.forEach(function (t) { need += rows[t]; });
+      need += (tops.length - 1) * (parseFloat(st.rowGap) || 0);
+    } else {
+      for (var c = corps.firstElementChild; c; c = c.nextElementSibling) {
+        var cs = window.getComputedStyle(c);
+        need += c.offsetHeight + parseFloat(cs.marginTop || 0) + parseFloat(cs.marginBottom || 0);
+      }
+    }
     return need > corps.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) + 1;
   }
 

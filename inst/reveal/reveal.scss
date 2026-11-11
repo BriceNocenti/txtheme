@@ -58,9 +58,11 @@
  *   .tx-ponctuelle        a one-off slide (mdbooks' `###`)
  *   .tx-fil               the part chip (.tx-fil-num: the part's number in an accent pill)
  *   .tx-corps             the body: ONE card is centred, several are spread with equal gaps
+ *   section.tx-colonnes   the body's cards side by side, two by two (a comparison)
  *   .tx-carte / .tx-marge a statement (bold, ink) and the bullets it heads, in a card
  *   .tx-citation (.src)   a projected quotation, in its own warm card, its source under it
- *   .tx-tabcarte, .tx-champ  a table in a rounded card; its field and source under it
+ *   .tx-tabcarte, .tx-champ  a table in a rounded card; its foot (Lecture, Champ, Source, Note, Couleurs)
+ *   table.tx-chiffres / .tx-texte, .tx-noms, .tx-vname, .tx-total, .tx-filet-*  tableaux.lua's structure
  *   .tx-pied              the slide's foot, always shown
  *   section.tx-enonce     a slide that is its title
  *   section.tx-partie     a part slide (.tx-partie-num, .tx-partie-seance)
@@ -131,6 +133,22 @@
 .reveal .tx-corps > :last-child { margin-bottom: 0; }
 .reveal .tx-corps:has(> :nth-child(2)) { justify-content: space-evenly; }
 .reveal .tx-corps > .tx-citation, .reveal .tx-corps > .tx-bloc-tableau, .reveal .tx-corps > .tx-figure { align-self: flex-start; }
+
+/* -- two columns: a comparison, cards side by side (mdbooks' `{colonnes=2}`) ----------------------
+ * The filter marks `tx-colonnes` a slide of two cards or more. The cards fill a grid two by two, in
+ * reading order (the first one on the left); a last odd card, a quotation, a table or a figure takes
+ * both columns. A row's cards share its height, so two mirrored cards read as a pair. A bullet runs
+ * its card's width: the measure is the column. Not scoped to `.present`: the print view lays out
+ * every slide at once. */
+.reveal section.tx-colonnes .tx-corps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.4em; row-gap: .9em; align-content: space-evenly; align-items: stretch; }
+.reveal section.tx-colonnes .tx-corps > .tx-carte { margin: 0; }
+/* A card left alone on its row (the last odd one, or one a table or a quotation follows) takes both
+ * columns too, rather than leave the right one empty. */
+.reveal section.tx-colonnes .tx-corps > :not(.tx-carte),
+.reveal section.tx-colonnes .tx-corps > .tx-carte:last-child:nth-child(odd),
+.reveal section.tx-colonnes .tx-corps > .tx-carte:nth-child(odd):has(+ :not(.tx-carte)) { grid-column: 1 / -1; }
+.reveal section.tx-colonnes .tx-carte li { max-width: none; }
 
 .reveal .tx-pied { position: absolute; bottom: .9em; left: 1.6em; right: 5em; display: flex; align-items: flex-end; gap: 1em;
   font-size: .5em; color: var(--tx-slide-muted); text-align: left; }
@@ -205,19 +223,54 @@
 .reveal .tx-citation .src { display: block; font-size: .62em; color: var(--tx-slide-muted); margin-top: .7em; }
 
 /* -- tables: a rounded card, horizontal and thin vertical rules, zebra, the clicked row on top --- */
-/* The contour is an outline drawn over the cells' grounds (an inset shadow would sit under them). */
+/* The contour is an outline drawn over the cells' grounds (an inset shadow would sit under them).
+ * tableaux.lua (`txtheme-tableaux: true`, set by mdbooks-presentation) gives a table written in the
+ * dialect of mdbooks' dev/presentation/tableaux.md its structure: the header in two rows (`tx-noms`
+ * over `tx-modalites`), a tbody per row variable under a vertical label (`tx-vname`), the reference
+ * row in the foot and the reference column (`tx-total`), the rules the .md draws with an empty row
+ * or column (`tx-filet-haut`, `tx-filet-gauche`), the zebra across the groups (`tx-pair`) and the
+ * table's kind (`tx-chiffres`, `tx-texte`). The cells' colours are tabxplor's (txtheme-tabxplor.css,
+ * copied from tab_css()): no rule here names a tabxplor class (design.md section 9). */
 .reveal .tx-tabcarte { display: inline-block; background: var(--tx-slide-card); outline: 1px solid var(--tx-slide-rule); outline-offset: -1px;
   border-radius: 18px; overflow: hidden; margin-top: .3em; }
 .reveal .tx-tabcarte table { border-collapse: separate; border-spacing: 0; font-size: .8em; width: auto; margin: 0; }
-.reveal .tx-tabcarte th { font-size: .82em; font-weight: 700; color: var(--tx-bold); text-align: center; vertical-align: bottom;
+.reveal .tx-tabcarte thead th { font-size: .82em; font-weight: 700; color: var(--tx-bold); text-align: center; vertical-align: bottom;
   background: color-mix(in oklch, var(--tx-slide-accent) 9%, var(--tx-slide-card)); border-bottom: 2px solid var(--tx-slide-rule); padding: .55em .9em; }
-.reveal .tx-tabcarte td { border-bottom: 1px solid var(--tx-slide-card-border); padding: .5em .9em; }
-.reveal .tx-tabcarte td + td, .reveal .tx-tabcarte th + th { border-left: 1px solid var(--tx-slide-card-border); }
-.reveal .tx-tabcarte tbody tr:nth-child(even) td { background: var(--tx-slide-zebra); }
-.reveal .tx-tabcarte tr:last-child td { border-bottom: none; }
-.reveal .tx-tabcarte td.n { text-align: right; font-variant-numeric: tabular-nums; }
-.reveal .tx-champ { font-size: .5em; color: var(--tx-slide-muted); margin-top: .6em; line-height: 1.4; max-width: 60em; }
+.reveal .tx-tabcarte td, .reveal .tx-tabcarte tbody th { border-bottom: 1px solid var(--tx-slide-card-border); padding: .5em .9em; }
+.reveal .tx-tabcarte :is(td, th) + :is(td, th) { border-left: 1px solid var(--tx-slide-card-border); }
+/* A row header (the first column, or the first two with a label column): left, no band. */
+.reveal .tx-tabcarte tbody th, .reveal .tx-tabcarte tfoot td:first-child { text-align: left; font-weight: 600; color: var(--r-main-color);
+  vertical-align: middle; background: none; }
+.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) tbody tr:nth-child(even) td,
+.reveal .tx-tabcarte table.tx-chiffres tr.tx-pair > td { background: var(--tx-slide-zebra); }
+.reveal .tx-tabcarte tbody:last-child tr:last-child > *, .reveal .tx-tabcarte tfoot tr:last-child > * { border-bottom: none; }
+.reveal .tx-tabcarte td.n { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+/* The two header rows: a column variable's name over its modalities, underlined across its span. */
+.reveal .tx-tabcarte thead tr.tx-noms th { border-bottom: 1px solid var(--tx-slide-rule); }
+.reveal .tx-tabcarte thead tr.tx-noms th[rowspan] { border-bottom: 2px solid var(--tx-slide-rule); }
+.reveal .tx-tabcarte thead tr.tx-noms th.tx-nom { font-style: italic; font-weight: 600; color: var(--r-main-color); }
+.reveal .tx-tabcarte thead tr.tx-modalites th { font-weight: 600; }
+/* A row variable: its name upright on its side, over its group, as tab_html() writes it. */
+.reveal .tx-tabcarte th.tx-vname { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; vertical-align: middle;
+  font-style: italic; font-weight: 600; color: var(--tx-slide-muted); white-space: normal; padding: .5em .3em; }
+/* The rules: groups, the reference row and column, and what the .md draws with a blank. */
+.reveal .tx-tabcarte tbody + tbody tr:first-child > *, .reveal .tx-tabcarte tr.tx-filet-haut > * { border-top: 1.5px solid var(--tx-slide-rule); }
+.reveal .tx-tabcarte .tx-filet-gauche { border-left: 1.5px solid var(--tx-slide-rule) !important; }
+.reveal .tx-tabcarte tr.tx-total > * { border-top: 2px solid var(--tx-slide-rule); font-weight: 700; }
+.reveal .tx-tabcarte tfoot tr.tx-total > * { background: color-mix(in oklch, var(--tx-slide-accent) 5%, var(--tx-slide-card)); }
+.reveal .tx-tabcarte td.tx-total { font-weight: 600; }
+/* Numbers: tight. Text: airy, left, no vertical rule, no zebra, the row's notion in bold. */
+.reveal .tx-tabcarte table.tx-chiffres :is(td, th) { line-height: 1.15; padding: .42em .8em; }
+.reveal .tx-tabcarte table.tx-texte :is(td, th) { text-align: left; vertical-align: top; line-height: 1.3; }
+.reveal .tx-tabcarte table.tx-texte :is(td, th) + :is(td, th) { border-left: none; }
+.reveal .tx-tabcarte table.tx-texte td { max-width: 22em; }
+.reveal .tx-tabcarte table.tx-texte tbody th { font-weight: 700; color: var(--tx-bold); }
+/* The table's or the figure's foot: one line per label (Lecture, Champ, Source, Note, Couleurs). */
+.reveal .tx-champ { font-size: .5em; color: var(--tx-slide-muted); margin-top: .6em; line-height: 1.4; max-width: 60em; text-align: left; }
 .reveal .tx-champ strong { color: var(--r-main-color); font-weight: 600; }
+.reveal .tx-champ .tx-pied-ligne { margin: 0; }
+.reveal .tx-champ .tx-pied-ligne + .tx-pied-ligne { margin-top: .2em; }
+.reveal .tx-champ .tx-pied-label { font-variant: small-caps; letter-spacing: .03em; color: var(--r-main-color); }
 .reveal table tbody tr { cursor: pointer; }
 .reveal table tbody tr.tx-ligne-active > td, .reveal table tbody tr.tx-ligne-active > th { background: var(--tx-slide-row-active) !important; }
 .reveal table tbody tr.tx-ligne-active > :first-child { box-shadow: inset 6px 0 0 var(--tx-slide-accent); }

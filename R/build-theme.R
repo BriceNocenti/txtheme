@@ -48,7 +48,7 @@ use_brand <- function(dir = ".", single_mode = FALSE) {
 
 # What the generator writes, and where. A named list of path -> lines, built once so `check = TRUE`
 # and the real write share every byte of their logic.
-tx_outputs <- function(path = ".") {
+tx_outputs <- function(path = ".", check = FALSE) {
   hand  <- function(f) readLines(file.path(path, "inst", "prose", f), warn = FALSE)
   modes <- Filter(tx_has_mode, TX_MODES)
 
@@ -78,6 +78,14 @@ tx_outputs <- function(path = ".") {
     out[[paste0("_extensions/txtheme/txtheme-", m, ".theme")]] <- emit_pandoc_theme(m)
   }
   out[["_extensions/txtheme/presets.lua"]] <- emit_presets_lua()
+  # WARNING: tabxplor is only a Suggests. Writing without it fails loudly (a stale copy would not
+  #   show); a check without it leaves that one file unchecked.
+  if (requireNamespace("tabxplor", quietly = TRUE)) {
+    out[["_extensions/txtheme/txtheme-tabxplor.css"]] <- emit_tabxplor_css()
+  } else if (!check) {
+    stop("tabxplor is needed to write _extensions/txtheme/txtheme-tabxplor.css: install it, then run build_theme() again",
+         call. = FALSE)
+  }
   # The logos of inst/logos/ ride in the extension, where diapos.lua inlines them by name.
   for (f in list.files(file.path(path, "inst", "logos"), pattern = "[.]svg$")) {
     out[[paste0("_extensions/txtheme/logos/", f)]] <- c(
@@ -123,7 +131,7 @@ tx_contrast_report <- function(mode = "dark") {
 #' @export
 build_theme <- function(path = ".", check = FALSE, quiet = FALSE) {
   tx_check_grids()
-  out <- tx_outputs(path)
+  out <- tx_outputs(path, check = check)
 
   if (!quiet) for (m in Filter(tx_has_mode, TX_MODES)) {
     r <- tx_contrast_report(m)
