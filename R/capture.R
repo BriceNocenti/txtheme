@@ -93,8 +93,12 @@
 .tx_open <- function(b, url, mode, width, height) {
   b$Emulation$setEmulatedMedia(
     features = list(list(name = "prefers-color-scheme", value = mode)))
-  b$Page$addScriptToEvaluateOnNewDocument(
-    source = "try { localStorage.removeItem(\"txtheme.scheme\"); } catch (e) {}")
+  # DESIGN: pkgdown's switch reads its own key, `theme`, and a site may seed it (tabxplor's opens
+  #   light whatever the system says): the mode is STORED there, as a reader's click would, so a
+  #   pkgdown page takes it too.
+  b$Page$addScriptToEvaluateOnNewDocument(source = sprintf(paste0(
+    "try { localStorage.removeItem(\"txtheme.scheme\"); localStorage.setItem(\"theme\", \"%s\"); }",
+    " catch (e) {}"), mode))
   # DESIGN: the scrollbar goes before the page is laid out, not before the shot. Chromium hides it
   #   itself at capture time; doing it here too means the page is measured in exactly the state it
   #   is captured in, and nothing can drift between the two.

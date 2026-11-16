@@ -68,4 +68,40 @@ test_that("diapos.lua writes a deck's measure, and only a plausible one", {
   # with a colour, both in the one <style>
   expect_match(head(c("presentation:", "  mesure: 38", "  couleur: \"#336699\"")),
                "--tx-slide-measure: 38em; } html:root { --tx-slide-accent: #336699;", fixed = TRUE)
+  # a deck's colour is also a chart's single series, at its LIGHT value in both modes
+  css <- head(c("presentation:", "  couleur:", "    clair: \"#336699\"", "    sombre: \"#99BBDD\""))
+  expect_match(css, "html:root { --tx-slide-accent: #336699; --tx-fig-serie: #336699; }", fixed = TRUE)
+  expect_match(css, "--tx-slide-accent: #99BBDD; --tx-fig-serie: #336699; }", fixed = TRUE)
 })
+
+
+test_that("figures.lua inlines a marked SVG with its alternative text, and nothing else", {
+  skip_without_source()
+  f <- file.path(src_root(), "_extensions/txtheme/figures.lua")
+  dir <- tempfile("txfig"); dir.create(dir)
+  svg <- function(name, mark, bytes = 0) {
+    p <- file.path(dir, name)
+    writeLines(c("<?xml version='1.0' encoding='UTF-8' ?>",
+                 sprintf("<svg %sxmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'>",
+                         if (mark) "class='tx-fig' " else ""),
+                 "<rect style='fill: var(--tx-fig-serie, #1B7EC2);'/>",
+                 if (bytes) sprintf("<!-- %s -->", strrep("x", bytes)), "</svg>"), p)
+    p
+  }
+  a <- svg("a.svg", TRUE); b <- svg("b.svg", FALSE)
+  html <- pandoc_lua(c(sprintf("![Le taux & la part](%s)", a), "", sprintf("![Sans marque](%s)", b)), f)
+  # the marked one is the SVG itself, prolog gone, named for a screen reader
+  expect_match(html, '<svg role="img" aria-label="Le taux &amp; la part" class=\'tx-fig\'', fixed = TRUE)
+  expect_no_match(html, "<?xml", fixed = TRUE)
+  expect_no_match(html, sprintf('src="%s"', a), fixed = TRUE)
+  # an unmarked SVG stays an image: drawn for white paper, it must not be inlined
+  expect_match(html, sprintf('<img src="%s"', b), fixed = TRUE)
+  # over the threshold, the PNG beside it, on a white card
+  big <- svg("c.svg", TRUE, bytes = 2048); writeLines("png", file.path(dir, "c.png"))
+  html <- pandoc_lua(c("---", "txtheme-figure-max-ko: 1", "---", "", sprintf("![Dense](%s)", big)), f)
+  expect_match(html, 'src="[^"]*c\\.png"[^>]*class="tx-fig-repli"')
+  expect_match(html, "background:#FFFFFF", fixed = TRUE)
+  # a file that is not there: the image stays, the render goes on
+  expect_match(pandoc_lua(sprintf("![x](%s)", file.path(dir, "absent.svg")), f), "<img", fixed = TRUE)
+})
+

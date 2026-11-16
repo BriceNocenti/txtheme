@@ -4,7 +4,8 @@
 --   - `couleur`: a preset's name (presets.lua, generated from the palette: `ube`, the default,
 --     `or`), a colour ("#a10e2f": light mode, the dark one derived) or {clair: …, sombre: …}.
 --     Written as `--tx-slide-accent` per mode in a <style> of the head; reveal.scss derives every
---     slide surface from it.
+--     slide surface from it. Its light value is also `--tx-fig-serie`, in both modes: a chart's
+--     single series (figures.lua, R/figures.R).
 --   - `logo`: a NAME (`ube-sociologie`, a file of logos/ beside this filter) or a path to an .svg:
 --     inlined as `presentation-logo-svg`, which title-slide.html prints, so that its colours can
 --     follow the mode (an <img> inherits no custom property). Any other path stays an <img>.
@@ -90,13 +91,17 @@ function Meta(meta)
   local m = measure(p.mesure)
   if m then table.insert(css, 'html:root { --tx-slide-measure: ' .. m .. 'em; }') end
   if clair or sombre then
-    if clair then table.insert(css, 'html:root { --tx-slide-accent: ' .. clair .. '; }') end
+    -- DESIGN: a chart's single series takes the deck's colour at its LIGHT value in BOTH modes
+    --   (dev/figures.md): the light claret still reads on a dark slide, and it is what the figure's
+    --   SVG fallback and its PNG in Word carry.
+    local serie = clair and (' --tx-fig-serie: ' .. clair .. ';') or ''
+    if clair then table.insert(css, 'html:root { --tx-slide-accent: ' .. clair .. ';' .. serie .. ' }') end
     -- DESIGN: a light colour alone gives the dark one: the same hue, lifted to be read on a dark
     --   ground (the palette's claret goes from L 0.455 to 0.66 the same way).
     local dark = sombre or (clair and ('oklch(from ' .. clair .. ' max(l, 0.66) calc(c * 0.9) h)'))
     local title = titre and (' --tx-slide-title: ' .. titre .. ';') or ''
     table.insert(css, 'html:root[data-theme="dark"], html:root[data-theme="dark"] body { --tx-slide-accent: '
-      .. dark .. ';' .. title .. ' }')
+      .. dark .. ';' .. title .. serie .. ' }')
   end
   if #css > 0 then
     local includes = meta['header-includes']

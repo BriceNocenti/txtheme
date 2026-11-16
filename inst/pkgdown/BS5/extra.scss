@@ -30,6 +30,29 @@
   --bs-link-hover-color-rgb: 0,105,167;
   --bs-code-color: #A54A14;
   --highlight: #1B7EC2;
+  --tx-fig-encre: #34332C;
+  --tx-fig-grille: #E2E1DD;
+  --tx-fig-fond: #FFFFFF;
+  --tx-fig-neutre: #BEBEBB;
+  --tx-fig-serie: #1B7EC2;
+  --tx-fig-bleu: #128BDF;
+  --tx-fig-orange: #FD9244;
+  --tx-fig-violet: #61359C;
+  --tx-fig-vert: #137F1F;
+  --tx-fig-div-m4: #A01912;
+  --tx-fig-div-m3: #BB5428;
+  --tx-fig-div-m2: #CB894F;
+  --tx-fig-div-m1: #D9B982;
+  --tx-fig-div-0: #E7E6E3;
+  --tx-fig-div-p1: #7DCDD7;
+  --tx-fig-div-p2: #4BA4D4;
+  --tx-fig-div-p3: #3378CA;
+  --tx-fig-div-p4: #3449B3;
+  --tx-fig-seq-1: #B7CDE8;
+  --tx-fig-seq-2: #86AADA;
+  --tx-fig-seq-3: #5488CA;
+  --tx-fig-seq-4: #2466B4;
+  --tx-fig-seq-5: #04468A;
 }
 
 h1 { color: #242003; }
@@ -141,4 +164,29 @@ html[data-bs-theme="dark"] {
   pre code span.va { color: #CDCBBC; }
   pre code span.vs { color: #a9dc76; }
   pre code span.wa { color: #ff6188; }
+
+  // the figures -- the roles an inlined chart is painted with (R/figures.R)
+  --tx-fig-encre: #CDCBBC;
+  --tx-fig-grille: #3C4045;
+  --tx-fig-fond: #21252b;
+  --tx-fig-neutre: #53555A;
+  --tx-fig-serie: #1B7EC2;
+  --tx-fig-bleu: #5BB2FC;
+  --tx-fig-orange: #FDB07E;
+  --tx-fig-violet: #835AC3;
+  --tx-fig-vert: #3C9E40;
+  --tx-fig-div-m4: #FDB1A9;
+  --tx-fig-div-m3: #E28868;
+  --tx-fig-div-m2: #AC713E;
+  --tx-fig-div-m1: #72592C;
+  --tx-fig-div-0: #35383C;
+  --tx-fig-div-p1: #21696D;
+  --tx-fig-div-p2: #328BB0;
+  --tx-fig-div-p3: #76A3EE;
+  --tx-fig-div-p4: #C6BEFD;
+  --tx-fig-seq-1: #44597A;
+  --tx-fig-seq-2: #5373A8;
+  --tx-fig-seq-3: #658FD5;
+  --tx-fig-seq-4: #7FADF8;
+  --tx-fig-seq-5: #AECCFD;
 }

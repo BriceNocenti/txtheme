@@ -63,6 +63,7 @@ contributes:
         - liens.lua
         - auteur.lua
         - tableaux.lua
+        - figures.lua
     revealjs:
       theme: [txtheme-reveal.scss]
       css:
@@ -81,6 +82,7 @@ contributes:
         - liens.lua
         - diapos.lua
         - tableaux.lua
+        - figures.lua
       width: 1920
       height: 1080
       margin: 0.04

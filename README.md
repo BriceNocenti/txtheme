@@ -104,4 +104,6 @@ The colour maths the palette was designed with is exported and usable on its own
 
 `screenshot()` is the other end of the same work: it opens a rendered page in a headless Chromium and writes a PNG of **one element**, once per light mode and once per dark, so a colour is judged on the page rather than on a stylesheet. It needs `chromote` and a Chromium-based browser, both `Suggests`; nothing runs unless it is called.
 
+**Charts follow the mode too.** Drawn with `theme_tx()` and the figure scales (`scale_fill_tx()`, `scale_fill_tx_ordinal()`, `tx_fig_colour()`), a ggplot saved by `tx_save_svg()` — or any chunk figure once `tx_knitr_figures()` is called — is an SVG whose colours are custom properties; the format's `figures.lua` inlines it (on a pkgdown site, `txtheme-figures.js` does), so it switches with the page, the slide or the site, and a PNG beside it serves Word. ggplot2, svglite and ragg are `Suggests`. The palette and its measures: `dev/figures.md`.
+
 See `dev/design.md` for the design, what each consumer can actually read, and how the palette was chosen.

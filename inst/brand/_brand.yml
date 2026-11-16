@@ -41,6 +41,8 @@ color:
     preciser: "#ff8700"
     non: "#e61301"
     logo-ground: "#F4F2EE"
+    fig-serie: "#1B7EC2"
+    fig-serie-deck: "#A10E2F"
   background:
     dark: "#21252b"
     light: "#FFFFFF"

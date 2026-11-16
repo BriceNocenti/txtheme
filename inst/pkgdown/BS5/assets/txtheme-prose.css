@@ -361,3 +361,7 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-tabl
  * translation is a `:lang()` rule and not a branch in a script.                                  */
 :root         { --txtheme-toggle-title: "Light and dark mode"; }
 :root:lang(fr) { --txtheme-toggle-title: "Mode clair et mode sombre"; }
+
+/* A chart inlined by figures.lua (txtheme::tx_save_svg(), tx_knitr_figures()): an SVG whose colours
+   follow the mode, shown at its own size and never wider than the column. */
+svg.tx-fig { display: block; max-width: 100%; height: auto; margin: .5em auto; }

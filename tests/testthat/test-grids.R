@@ -43,7 +43,8 @@ test_that("every recorded oklch is the hex's own, and every spec builds its hex,
       s <- strsplit(trimws(spec), " +")[[1]]
       built <- switch(s[1],
         oklch = oklch_hex(as.numeric(s[2]), as.numeric(s[3]), as.numeric(s[4])),
-        tint  = hex_tint(txtheme:::TX_PALETTE[[s[2]]][[mode]], as.numeric(s[3])))
+        tint  = hex_tint(txtheme:::TX_PALETTE[[s[2]]][[mode]], as.numeric(s[3])),
+        light = txtheme:::TX_PALETTE[[s[2]]][["light"]])
       expect_equal(toupper(built), toupper(hex), info = lab)
     }
   }

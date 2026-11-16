@@ -7,14 +7,22 @@
 --     modalities (and an empty row after it closes the header);
 --   - a first column with an empty header and italic cells: the row variables, one tbody per
 --     name, the name a vertical label over its rows (`tx-vname`, as tab_html() does);
---   - a bold row label in a table of numbers, or `Ensemble` / `Total`: the reference row (`tx-total`,
---     the last one in the foot); the same in the header for the reference column;
+--   - a label opening on `Total` / `Ensemble` ("Total 2000"): a TOTAL row (`tr.tx-total`, the last
+--     one in the foot), or in the header a total column (`tx-total-col`); a bold label that names no
+--     total, in a table of numbers: a REFERENCE row or column (`tr.tx-ref`, `tx-ref-col`), the
+--     category a regression or a `diff` compares to. tabxplor marks a reference by its bold alone,
+--     a total by the rest of its dress (rules, a ground): the two never share a class;
+--   - the modalities' column is `tx-stub`, ruled on its right;
 --   - an entirely empty row or column: a rule (`tx-filet-haut` on the row below, `tx-filet-gauche`
 --     on the column to the right), never a gap.
 --   Every table is classed `tx-chiffres` or `tx-texte` (a caption `: {.texte}` / `{.chiffres}`
 --   forces it), its numeric cells `n`; widths and inline alignments are reset (the stylesheet
 --   aligns), numbers get French typography (U+202F before `%` and between digit groups, U+2212),
---   and tabxplor's background classes (`{.o2}`, `{.u1}`) move up to their cell.
+--   and tabxplor's background classes (`{.o2}`, `{.u1}`) move up to their cell. A column whose cells
+--   hold several fields ("100 % (1 890)", "43 % [37;49] %", a regression's "(4,0) +1,0") gets them
+--   in boxes of one width per field (`tx-seg`), so that they line up as tab_html()'s fixed-width
+--   figures do; an interval between brackets is an aside, grey (tabxplor's `g1`) outside a total.
+--   A value's significance stars, bare after its span, get a box of their own (`tx-etoiles`).
 -- KEY CONSTRAINTS:
 --   - Only a pipe table's shape is restructured (one header row, one body, no foot, no span); a
 --     table that misses the expected shape keeps its rows and only gets its classes. A convention
@@ -87,14 +95,17 @@ local function kind(cell)
 end
 
 -- French number typography inside a numeric cell: what the .md cannot hold (check refuses it).
+-- A space before `%` closing an interval ("[37;49] %") is a thin one too: the interval and its unit
+-- are one field (below).
 local function typeset(cell)
   cell.contents = pandoc.Blocks(cell.contents):walk({
     Inlines = function(ils)
       local out = pandoc.Inlines({})
       for i, il in ipairs(ils) do
         local p, n = ils[i - 1], ils[i + 1]
-        if il.t == 'Space' and p and n and p.t == 'Str' and n.t == 'Str' and p.text:match('%d$')
-            and (n.text:match('^%d') or n.text:match('^%%') or n.text:match('^\u{2030}')) then
+        if il.t == 'Space' and p and n and p.t == 'Str' and n.t == 'Str'
+            and (p.text:match('%d$') and n.text:match('^%d')
+                 or (p.text:match('[%d%]%)]$') and (n.text:match('^%%') or n.text:match('^\u{2030}')))) then
           out:insert(pandoc.Str(NNBSP))
         elseif il.t == 'Str' and il.text:match('^%-%d') then
           out:insert(pandoc.Str(MINUS .. il.text:sub(2)))
@@ -105,6 +116,115 @@ local function typeset(cell)
       return out
     end,
   })
+end
+
+-- A cell's words: runs of inlines between spaces, once typeset() has joined a number to its unit
+-- and its digit groups. nil when the cell is not one plain block.
+local function cell_words(cell)
+  if cell == nil or #cell.contents ~= 1 then return nil end
+  local b = cell.contents[1]
+  if b.t ~= 'Plain' and b.t ~= 'Para' then return nil end
+  local ws, cur = {}, {}
+  for _, il in ipairs(b.content) do
+    if il.t == 'Space' or il.t == 'SoftBreak' then
+      if #cur > 0 then ws[#ws + 1] = cur; cur = {} end
+    else
+      cur[#cur + 1] = il
+    end
+  end
+  if #cur > 0 then ws[#ws + 1] = cur end
+  return ws
+end
+local function words_text(w) return fold(pandoc.utils.stringify(pandoc.Inlines(w))) end
+-- A unit left alone by typeset() ("<0,01 %", a value it did not read as a number) joins its value.
+local UNIT = { ['%'] = true, ['\u{2030}'] = true, ['pts'] = true, ['pt'] = true }
+local function join_units(ws)
+  local out = {}
+  for _, w in ipairs(ws) do
+    if #out > 0 and UNIT[words_text(w)] then
+      local prev = out[#out]
+      prev[#prev + 1] = pandoc.Str(NNBSP)
+      for _, il in ipairs(w) do prev[#prev + 1] = il end
+    else
+      out[#out + 1] = w
+    end
+  end
+  return out
+end
+
+-- The significance stars closing a value ("[+1,0]{.p2}***", "+0,3*"), or standing alone after it
+-- ("12,0 ***", where the .md padded a value without a span), taken out of the cell's words: the
+-- run of `*`, or nil. tabxplor writes them bare and uncoloured, after the colour span.
+local function take_stars(ws, prim)
+  local nxt = ws[prim + 1]
+  if nxt and words_text(nxt):match('^%*+$') then
+    table.remove(ws, prim + 1)
+    return words_text(nxt)
+  end
+  local w = ws[prim]
+  local last = w[#w]
+  if last and last.t == 'Str' then
+    local body, run = last.text:match('^(.-)(%*+)$')
+    if run and (body ~= '' or #w > 1) then
+      if body == '' then table.remove(w) else w[#w] = pandoc.Str(body) end
+      return run
+    end
+  end
+  return nil
+end
+
+-- DESIGN: the fields of a column line up as in tab_html(), whose figures are fixed-width: each field
+-- is a box as wide as the column's widest in that slot (`ch`, right-aligned), the slots counted from
+-- the primary value (the first field that is no bracket) outwards, and a cell without a slot gets
+-- an empty box. Equal boxes, right-aligned: the alignment holds whatever the glyphs' widths, where
+-- Pandoc has folded the spaces tabxplor aligned the .md with. The stars are a box of their own,
+-- glued to the value's and left-aligned (`tx-etoiles`), so that `***` and no star leave the digits
+-- in place.
+local function align_fields(cells, total)
+  local split, any, wstars = {}, false, 0
+  for i, cell in ipairs(cells) do
+    local ws = cell_words(cell)
+    if ws then ws = join_units(ws) end
+    if ws and #ws > 0 then
+      local prim = 1
+      for k, w in ipairs(ws) do
+        if not words_text(w):match('^[%(%[]') then prim = k; break end
+      end
+      local stars = take_stars(ws, prim)
+      if stars then wstars = math.max(wstars, utf8.len(stars)); any = true end
+      if #ws > 1 then any = true end
+      split[i] = { ws = ws, prim = prim, stars = stars }
+    end
+  end
+  if not any then return end
+  local npre, npost = 0, 0
+  for _, sp in pairs(split) do
+    npre = math.max(npre, sp.prim - 1); npost = math.max(npost, #sp.ws - sp.prim)
+  end
+  local width = {}
+  local function slot_of(sp, k) return sp.ws[sp.prim + k] end
+  for k = -npre, npost do
+    width[k] = 0
+    for _, sp in pairs(split) do
+      local w = slot_of(sp, k)
+      if w then width[k] = math.max(width[k], utf8.len(words_text(w)) or 0) end
+    end
+  end
+  for i, sp in pairs(split) do
+    local out = pandoc.Inlines({})
+    for k = -npre, npost do
+      local w = slot_of(sp, k)
+      local classes = { 'tx-seg' }
+      if w and k ~= 0 and not total[i] and words_text(w):match('^%[') then classes[2] = 'g1' end
+      if k > -npre then out:insert(pandoc.Space()) end
+      out:insert(pandoc.Span(w or {}, pandoc.Attr('', classes, { style = ('width:%dch'):format(width[k]) })))
+      if k == 0 and wstars > 0 then
+        out:insert(pandoc.Span(sp.stars and { pandoc.Str(sp.stars) } or {},
+          pandoc.Attr('', { 'tx-seg', 'tx-etoiles' }, { style = ('width:%dch'):format(wstars) })))
+      end
+    end
+    cells[i].contents = { pandoc.Plain(out) }
+  end
 end
 
 -- A pipe table, untouched by anyone: the only shape the conventions are read on.
@@ -229,12 +349,14 @@ local function restructure(tbl)
   end
   local tkind = forced or ((data_cols > 0 and num_cols * 2 >= data_cols) and 'tx-chiffres' or 'tx-texte')
 
-  -- 5. The reference column (bold or Ensemble/Total in the header), the reference rows.
-  local ref_col = {}
+  -- 5. The total and reference columns, the total and reference rows (see the header).
+  local ref_col, col_class = {}, {}
   if labels then
     for c = stub + 1, ncol do
-      if is_tag(labels[c], 'Strong') or is_reference_label(labels[c]) then
+      local total = is_reference_label(labels[c])
+      if total or is_tag(labels[c], 'Strong') then
         ref_col[c] = true; unwrap(labels[c], 'Strong')
+        col_class[c] = total and 'tx-total-col' or 'tx-ref-col'
       end
     end
   end
@@ -246,9 +368,11 @@ local function restructure(tbl)
     end
   end
   local bold_means_ref = tkind == 'tx-chiffres' and bold > 0 and bold < filled_stubs
-  local function is_ref_row(r)
+  local function row_class(r)
     local c = r.cells[stub]
-    return (bold_means_ref and is_tag(c, 'Strong')) or is_reference_label(c)
+    if is_reference_label(c) then return 'tx-total' end
+    if bold_means_ref and is_tag(c, 'Strong') then return 'tx-ref' end
+    return nil
   end
 
   -- 6. The header rows.
@@ -277,7 +401,8 @@ local function restructure(tbl)
         local cell = is_empty(mc) and hc or mc
         cell.row_span = 2
         if rule_left[c] then add_class(cell, 'tx-filet-gauche') end
-        if ref_col[c] then add_class(cell, 'tx-total') end
+        if col_class[c] then add_class(cell, col_class[c]) end
+        if c == stub then add_class(cell, 'tx-stub') end
         row1[#row1 + 1] = cell
         c = c + 1
       end
@@ -288,8 +413,9 @@ local function restructure(tbl)
   elseif H then
     for c = 1, ncol do
       if rule_left[c] then add_class(H[c], 'tx-filet-gauche') end
-      if ref_col[c] then add_class(H[c], 'tx-total') end
+      if col_class[c] then add_class(H[c], col_class[c]) end
       if numeric[c] then add_class(H[c], 'n') end
+      if c == stub then add_class(H[c], 'tx-stub') end
     end
     head_rows = { pandoc.Row(H) }
   end
@@ -303,14 +429,16 @@ local function restructure(tbl)
     else
       if rule then add_class(r, 'tx-filet-haut') end
       rule = false
-      if is_ref_row(r) then
-        add_class(r, 'tx-total')
+      local role = row_class(r)
+      if role then
+        add_class(r, role)
         for _, c in ipairs(r.cells) do unwrap(c, 'Strong') end
       end
       for c = 1, ncol do
         local cell = r.cells[c]
         if rule_left[c] then add_class(cell, 'tx-filet-gauche') end
-        if ref_col[c] then add_class(cell, 'tx-total') end
+        if col_class[c] then add_class(cell, col_class[c]) end
+        if c == stub then add_class(cell, 'tx-stub') end
         -- a dash in a column of numbers aligns with them
         if numeric[c] and kind(cell) ~= 'text' then add_class(cell, 'n'); typeset(cell) end
         -- tabxplor's background classes (`[12 %]{.o2}`) colour the whole cell, not the text alone
@@ -322,6 +450,17 @@ local function restructure(tbl)
         end
       end
       rows[#rows + 1] = r
+    end
+  end
+  for c = stub + 1, ncol do
+    if numeric[c] then
+      local cells, total = {}, {}
+      for i, r in ipairs(rows) do
+        cells[i] = r.cells[c]
+        total[i] = r.attr.classes:includes('tx-total') or r.attr.classes:includes('tx-ref')
+          or ref_col[c] or false
+      end
+      align_fields(cells, total)
     end
   end
   local last = rows[#rows]
@@ -357,15 +496,6 @@ local function restructure(tbl)
     -- the label column's header cell spans the header rows like the corner
   else
     bodies = { pandoc.TableBody(rows, {}, 1) }
-  end
-
-  -- 8. Zebra across the groups: tbody:nth-child restarts in each one.
-  local i = 0
-  for _, b in ipairs(bodies) do
-    for _, r in ipairs(b.body) do
-      i = i + 1
-      if i % 2 == 0 then add_class(r, 'tx-pair') end
-    end
   end
 
   tbl.head = pandoc.TableHead(head_rows)

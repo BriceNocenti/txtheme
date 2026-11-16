@@ -1,5 +1,5 @@
 # PURPOSE: the stylesheet writers -- the pkgdown layer, the flat highlight sheet, the Quarto pair,
-#   and the annotations asset.
+#   the annotations asset, the reveal.js theme, and the figure roles every one of them declares.
 # ROLE: one small writer per output kind, all reading the four grids and nothing else.
 # KEY CONSTRAINTS:
 #   - ONE LINE PER RULE, always, and a rule is written where its declarations come from more than one
@@ -101,6 +101,18 @@ tx_chrome_css_vars <- function(mode = "dark") {
   out[!is.na(out)]
 }
 
+# The figure roles (`emit = "figure"`): one custom property per role, declared on whatever the caller
+# has opened. A chart's SVG reads them once inlined (R/figures.R), so they go to EVERY consumer --
+# the Quarto pair, the deck and pkgdown -- unlike the slide vocabulary. `skip` drops the properties
+# a later block redeclares (the deck's single series), so each is declared once per block.
+tx_figure_vars <- function(mode = "dark", skip = character(0)) {
+  out <- vapply(tx_where(TX_SLOTS, "emit", "figure"), function(s) {
+    v <- tx_value(s, mode)
+    if (is.na(v) || s$css_var %in% skip) NA_character_ else sprintf("%s: %s;", s$css_var, v)
+  }, character(1), USE.NAMES = FALSE)
+  out[!is.na(out)]
+}
+
 # Slot rows folded into rules: one rule per selector, in first-appearance order, carrying every
 # declaration the rows that name it asked for. A selector naming several elements ("strong, b") is
 # written as it stands -- Sass prefixes each part.
@@ -154,10 +166,12 @@ emit_extra_scss <- function() {
     "// prose -- what the editor theme colours in markdown, and bootstrap has no variable for",
     tx_drop_empty(tx_selector_rules("prose", mode)), "",
     "// the code theme -- skylighting's 31 tokens, ported from izumii.starless-monokai",
-    tx_drop_empty(tx_token_rules(mode)))
+    tx_drop_empty(tx_token_rules(mode)), "",
+    "// the figures -- the roles an inlined chart is painted with (R/figures.R)",
+    tx_figure_vars(mode))
 
   light <- if (tx_has_mode("light")) c(
-    ":root {", "  color-scheme: light;", paste0("  ", tx_chrome_decls("light")), "}", "",
+    ":root {", "  color-scheme: light;", paste0("  ", c(tx_chrome_decls("light"), tx_figure_vars("light"))), "}", "",
     tx_drop_empty(c(tx_selector_rules("heading", "light"), tx_selector_rules("prose", "light"),
                     tx_token_rules("light"))), "")
 
@@ -230,7 +244,7 @@ emit_quarto_scss <- function(mode = "dark") {
   # Not a colour, so not a slot: the padding Quarto gives inline code, matched to the pill's
   # own so the two rules cannot disagree about the shape of the same element.
   defaults <- c(defaults, "$code-padding: 3px 5px;")
-  css_vars <- tx_chrome_css_vars(mode)
+  css_vars <- c(tx_chrome_css_vars(mode), tx_figure_vars(mode))
   rules <- tx_drop_empty(c(
     sprintf(":root { color-scheme: %s;%s }", mode,
             if (length(css_vars)) paste0(" ", paste(css_vars, collapse = " ")) else ""),
@@ -325,11 +339,15 @@ tx_reveal_vars <- function(mode = "light") {
   }, character(1), USE.NAMES = FALSE)
   # The slide vocabulary's own surfaces (cards, chips, table rules): a presentation has them, a
   # page does not, so `emit = "slide"` rows reach this file and no other.
-  slide <- vapply(tx_where(TX_SLOTS, "emit", "slide"), function(s) {
+  slides <- tx_where(TX_SLOTS, "emit", "slide")
+  slide <- vapply(slides, function(s) {
     v <- tx_value(s, mode); if (is.na(v)) NA_character_ else sprintf("%s: %s;", s$css_var, v)
   }, character(1), USE.NAMES = FALSE)
+  # DESIGN: the figure roles reach the deck too, minus what a slide slot redeclares -- a deck's single
+  #   series is its own main colour, not the page's blue (slot `slide-fig-serie`).
+  fig <- tx_figure_vars(mode, skip = tx_field(slides, "css_var"))
   c(sprintf("color-scheme: %s;", mode), rev[!is.na(rev)], own[!is.na(own)], tx_chrome_css_vars(mode),
-    slide[!is.na(slide)])
+    fig, slide[!is.na(slide)])
 }
 
 emit_reveal_scss <- function() {

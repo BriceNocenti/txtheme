@@ -105,7 +105,7 @@
  *   .tx-carte / .tx-marge a statement (bold, ink) and the bullets it heads, in a card
  *   .tx-citation (.src)   a projected quotation, in its own warm card, its source under it
  *   .tx-tabcarte, .tx-champ  a table in a rounded card; its foot (Lecture, Champ, Source, Note, Couleurs)
- *   table.tx-chiffres / .tx-texte, .tx-noms, .tx-vname, .tx-total, .tx-filet-*  tableaux.lua's structure
+ *   table.tx-chiffres / .tx-texte, .tx-noms, .tx-vname, .tx-total(-col), .tx-filet-*, .tx-seg, .tx-etoiles  tableaux.lua's structure
  *   .tx-pied              the slide's foot, always shown
  *   section.tx-enonce     a slide that is its title
  *   section.tx-partie     a part slide (.tx-partie-num, .tx-partie-seance)
@@ -171,7 +171,9 @@
 .reveal .tx-fil-num { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 999px;
   background: var(--tx-slide-accent); color: var(--r-background-color); font-weight: 700; }
 
-.reveal .tx-corps { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: .7em 0 1.4em; min-height: 0; text-align: left; }
+/* WARNING: `safe center`: a body that still overflows at fit's smallest size keeps its top under the
+ * title and spills at the bottom; plain `center` pushed it up over the title (a long regression). */
+.reveal .tx-corps { flex: 1; display: flex; flex-direction: column; justify-content: safe center; padding: .7em 0 1.4em; min-height: 0; text-align: left; }
 .reveal .tx-corps > :first-child { margin-top: 0; }
 .reveal .tx-corps > :last-child { margin-bottom: 0; }
 .reveal .tx-corps:has(> :nth-child(2)) { justify-content: space-evenly; }
@@ -265,49 +267,85 @@
 .reveal .tx-citation p { font-size: 1em; line-height: 1.35; margin: 0; }
 .reveal .tx-citation .src { display: block; font-size: .62em; color: var(--tx-slide-muted); margin-top: .7em; }
 
-/* -- tables: a rounded card, horizontal and thin vertical rules, zebra, the clicked row on top --- */
+/* -- tables: a rounded card, rules for the structure only, the clicked row on top ---------------- */
 /* The contour is an outline drawn over the cells' grounds (an inset shadow would sit under them).
  * tableaux.lua (`txtheme-tableaux: true`, set by mdbooks-presentation) gives a table written in the
  * dialect of mdbooks' dev/presentation/tableaux.md its structure: the header in two rows (`tx-noms`
  * over `tx-modalites`), a tbody per row variable under a vertical label (`tx-vname`), the reference
- * row in the foot and the reference column (`tx-total`), the rules the .md draws with an empty row
- * or column (`tx-filet-haut`, `tx-filet-gauche`), the zebra across the groups (`tx-pair`) and the
- * table's kind (`tx-chiffres`, `tx-texte`). The cells' colours are tabxplor's (txtheme-tabxplor.css,
- * copied from tab_css()): no rule here names a tabxplor class (design.md section 9). */
+ * row (`tr.tx-total`, the last one in the foot) and column (`tx-total-col`), a reference row or column
+ * (`tr.tx-ref`, `tx-ref-col`: bold alone, as tabxplor marks it), the modalities' column (`tx-stub`),
+ * the rules the .md draws
+ * with an empty row or column (`tx-filet-haut`, `tx-filet-gauche`), a column's fields in boxes of one
+ * width (`tx-seg`; `tx-champ` is the foot's), and the table's kind (`tx-chiffres`, `tx-texte`).
+ * DESIGN: in a table of numbers, a rule says where a VARIABLE changes, as tab_html()'s rules do --
+ *   under the header, under a column variable's name, between column variables, between row
+ *   variables, around the totals -- and nothing else: no rule and no zebra inside one crosstab (one
+ *   row variable by one column variable). Being few, the rules are strong (2px, `--tx-table-rule`,
+ *   the ink at a little over half), so that the structure reads from the back of the room. The
+ *   total rows sit on a ground: the accent's tint in light mode, a neutral step up from the ground in
+ *   dark mode (`--tx-table-total`; the teacher's review of the plate, 2026-11-11). Bold in a table is
+ *   the ink's, never the gold of the dark mode.
+ * The cells' colours are tabxplor's (txtheme-tabxplor.css, copied from tab_css(), `g1` for the grey
+ * of a value with no difference and of an interval): no rule here names a tabxplor class
+ * (design.md section 9). */
+:root {
+  --tx-table-rule: color-mix(in oklch, var(--r-main-color) 58%, var(--tx-slide-card));
+  --tx-table-total: color-mix(in oklch, var(--tx-slide-accent) 11%, var(--tx-slide-card));
+  --tx-table-total-col: color-mix(in oklch, var(--tx-slide-accent) 5%, var(--tx-slide-card));
+}
+[data-theme="dark"], [data-theme="dark"] body {
+  --tx-table-total: oklch(from var(--r-background-color) calc(l + 0.085) 0 h);
+  --tx-table-total-col: oklch(from var(--r-background-color) calc(l + 0.045) 0 h);
+}
 .reveal .tx-tabcarte { display: inline-block; background: var(--tx-slide-card); outline: 1px solid var(--tx-slide-rule); outline-offset: -1px;
   border-radius: 18px; overflow: hidden; margin-top: .3em; }
 .reveal .tx-tabcarte table { border-collapse: separate; border-spacing: 0; font-size: .8em; width: auto; margin: 0; }
-.reveal .tx-tabcarte thead th { font-size: .82em; font-weight: 700; color: var(--tx-bold); text-align: center; vertical-align: bottom;
-  background: color-mix(in oklch, var(--tx-slide-accent) 9%, var(--tx-slide-card)); border-bottom: 2px solid var(--tx-slide-rule); padding: .55em .9em; }
-.reveal .tx-tabcarte td, .reveal .tx-tabcarte tbody th { border-bottom: 1px solid var(--tx-slide-card-border); padding: .5em .9em; }
-.reveal .tx-tabcarte :is(td, th) + :is(td, th) { border-left: 1px solid var(--tx-slide-card-border); }
+.reveal .tx-tabcarte :is(strong, b) { color: inherit; }
+.reveal .tx-tabcarte thead th { font-size: .82em; font-weight: 700; color: var(--r-main-color); text-align: center; vertical-align: bottom;
+  background: color-mix(in oklch, var(--tx-slide-accent) 9%, var(--tx-slide-card)); padding: .55em .9em; }
+.reveal .tx-tabcarte thead tr:last-child th, .reveal .tx-tabcarte thead th[rowspan] { border-bottom: 2px solid var(--tx-table-rule); }
+.reveal .tx-tabcarte td, .reveal .tx-tabcarte tbody th { padding: .5em .9em; }
+/* WARNING: reveal.js rules every cell (`.reveal table td { border-bottom: 1px solid }`): without this
+ * reset, the rules removed inside a crosstab come back in the ink. */
+.reveal .tx-tabcarte :is(td, th) { border-bottom: 0; }
 /* A row header (the first column, or the first two with a label column): left, no band. */
 .reveal .tx-tabcarte tbody th, .reveal .tx-tabcarte tfoot td:first-child { text-align: left; font-weight: 600; color: var(--r-main-color);
-  vertical-align: middle; background: none; }
-.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) tbody tr:nth-child(even) td,
-.reveal .tx-tabcarte table.tx-chiffres tr.tx-pair > td { background: var(--tx-slide-zebra); }
-.reveal .tx-tabcarte tbody:last-child tr:last-child > *, .reveal .tx-tabcarte tfoot tr:last-child > * { border-bottom: none; }
+  vertical-align: middle; }
 .reveal .tx-tabcarte td.n { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-/* The two header rows: a column variable's name over its modalities, underlined across its span. */
-.reveal .tx-tabcarte thead tr.tx-noms th { border-bottom: 1px solid var(--tx-slide-rule); }
-.reveal .tx-tabcarte thead tr.tx-noms th[rowspan] { border-bottom: 2px solid var(--tx-slide-rule); }
-.reveal .tx-tabcarte thead tr.tx-noms th.tx-nom { font-style: italic; font-weight: 600; color: var(--r-main-color); }
+.reveal .tx-tabcarte .tx-seg { display: inline-block; text-align: right; }
+.reveal .tx-tabcarte .tx-seg.tx-etoiles { text-align: left; }
+/* A table the filter did not read (no `txtheme-tableaux`): thin rules between all cells, a zebra. */
+.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) :is(td, tbody th) { border-bottom: 1px solid var(--tx-slide-card-border); }
+.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) :is(td, th) + :is(td, th) { border-left: 1px solid var(--tx-slide-card-border); }
+.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) tbody tr:nth-child(even) td { background: var(--tx-slide-zebra); }
+.reveal .tx-tabcarte table:not(.tx-chiffres, .tx-texte) tbody tr:last-child > * { border-bottom: none; }
+/* The two header rows: a column variable's name over its modalities, ruled across its span. */
+.reveal .tx-tabcarte thead tr.tx-noms th.tx-nom { font-style: italic; border-bottom: 2px solid var(--tx-table-rule); }
 .reveal .tx-tabcarte thead tr.tx-modalites th { font-weight: 600; }
-/* A row variable: its name upright on its side, over its group, as tab_html() writes it. */
+/* A row variable: its name upright on its side, over its group, as tab_html() writes it, in the ink
+ * of its modalities; a rule between it and them (on the modalities: a border of the rotated cell
+ * would land on its other side). */
 .reveal .tx-tabcarte th.tx-vname { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; vertical-align: middle;
-  font-style: italic; font-weight: 600; color: var(--tx-slide-muted); white-space: normal; padding: .5em .3em; }
-/* The rules: groups, the reference row and column, and what the .md draws with a blank. */
-.reveal .tx-tabcarte tbody + tbody tr:first-child > *, .reveal .tx-tabcarte tr.tx-filet-haut > * { border-top: 1.5px solid var(--tx-slide-rule); }
-.reveal .tx-tabcarte .tx-filet-gauche { border-left: 1.5px solid var(--tx-slide-rule) !important; }
-.reveal .tx-tabcarte tr.tx-total > * { border-top: 2px solid var(--tx-slide-rule); font-weight: 700; }
-.reveal .tx-tabcarte tfoot tr.tx-total > * { background: color-mix(in oklch, var(--tx-slide-accent) 5%, var(--tx-slide-card)); }
-.reveal .tx-tabcarte td.tx-total { font-weight: 600; }
-/* Numbers: tight. Text: airy, left, no vertical rule, no zebra, the row's notion in bold. */
+  font-style: italic; font-weight: 600; color: var(--r-main-color); white-space: normal; padding: .5em .3em; }
+.reveal .tx-tabcarte tbody:has(th.tx-vname) th:not(.tx-vname) { border-left: 2px solid var(--tx-table-rule); }
+/* The modalities' column, ruled on its right: the labels end where the numbers begin. */
+.reveal .tx-tabcarte table.tx-chiffres .tx-stub { border-right: 2px solid var(--tx-table-rule); }
+/* The structure: groups, the reference row and column, and what the .md draws with a blank. */
+.reveal .tx-tabcarte tbody + tbody tr:first-child > *, .reveal .tx-tabcarte tr.tx-filet-haut > * { border-top: 2px solid var(--tx-table-rule); }
+.reveal .tx-tabcarte .tx-filet-gauche, .reveal .tx-tabcarte .tx-total-col { border-left: 2px solid var(--tx-table-rule); }
+/* A row variable's name sits in its group's first row: a total or reference row there never dresses it. */
+.reveal .tx-tabcarte tr.tx-total > :not(.tx-vname) { border-top: 2px solid var(--tx-table-rule); font-weight: 700; background: var(--tx-table-total); }
+.reveal .tx-tabcarte :is(tbody, tfoot) .tx-total-col { font-weight: 700; background: var(--tx-table-total-col); }
+.reveal .tx-tabcarte tr.tx-total > .tx-total-col { background: var(--tx-table-total); }
+/* A reference (a regression's base category, a diff's reference) is bold, and nothing else. */
+.reveal .tx-tabcarte tr.tx-ref > :not(.tx-vname), .reveal .tx-tabcarte .tx-ref-col { font-weight: 700; }
+/* Numbers: tight. Text: airy, left, a thin rule between rows (a cell may run on several lines), no
+ * vertical rule, the row's notion in bold. */
 .reveal .tx-tabcarte table.tx-chiffres :is(td, th) { line-height: 1.15; padding: .42em .8em; }
 .reveal .tx-tabcarte table.tx-texte :is(td, th) { text-align: left; vertical-align: top; line-height: 1.3; }
-.reveal .tx-tabcarte table.tx-texte :is(td, th) + :is(td, th) { border-left: none; }
+.reveal .tx-tabcarte table.tx-texte tbody tr + tr > * { border-top: 1px solid var(--tx-slide-card-border); }
 .reveal .tx-tabcarte table.tx-texte td { max-width: 22em; }
-.reveal .tx-tabcarte table.tx-texte tbody th { font-weight: 700; color: var(--tx-bold); }
+.reveal .tx-tabcarte table.tx-texte tbody th { font-weight: 700; color: var(--r-main-color); }
 /* The table's or the figure's foot: one line per label (Lecture, Champ, Source, Note, Couleurs). */
 .reveal .tx-champ { font-size: .5em; color: var(--tx-slide-muted); margin-top: .6em; line-height: 1.4; max-width: 60em; text-align: left; }
 .reveal .tx-champ strong { color: var(--r-main-color); font-weight: 600; }
@@ -320,6 +358,9 @@
 .reveal .tx-reveler table tbody tr { cursor: auto; }
 
 .reveal .tx-figure img { max-height: 12em; max-width: 100%; margin: 0; }
+/* A chart inlined by figures.lua: an SVG whose colours follow the mode. It is drawn at 8 x 4.5 in with
+   theme_tx("diapo") and enlarged to a set height, so its text keeps the slide's proportion. */
+.reveal svg.tx-fig { display: block; height: 12em; width: auto; max-width: 100%; margin: 0; }
 .reveal .tx-figure figcaption { font-size: .5em; color: var(--tx-slide-muted); }
 
 /* -- a part slide: the number, the title over a short rule, the session line at the foot -------- */

@@ -47,8 +47,10 @@ SKYLIGHTING_TOKENS <- c(
   built <- switch(s[1],
     oklch = oklch_hex(as.numeric(s[2]), as.numeric(s[3]), as.numeric(s[4])),
     tint  = hex_tint(TX_PALETTE[[s[2]]][[mode]], as.numeric(s[3])),
+    # `light <colour>`: that colour's light hex, kept in both modes -- a figure's single series
+    light = TX_PALETTE[[s[2]]][["light"]] %||% NA_character_,
     .tx_stop("'", name, "': `", mode, "_spec` starts with an unknown verb '", s[1],
-             "' (oklch / tint)"))
+             "' (oklch / tint / light)"))
   if (!identical(toupper(built), toupper(hex)))
     .tx_stop("'", name, "': `", mode, "_spec` '", spec, "' builds ", built, ", not ", hex)
   invisible()
@@ -77,7 +79,7 @@ tx_check_grids <- function() {
     for (k in c("colour", paste0("colour_", TX_MODES)))
       if (!tx_empty(r[[k]]) && !r[[k]] %in% names(TX_PALETTE))
         .tx_stop("slot '", nm, "': `", k, "` = '", r[[k]], "' is in no TX_PALETTE row")
-    if (!r$emit %in% c("chrome", "heading", "prose", "annotation", "slide"))
+    if (!r$emit %in% c("chrome", "heading", "prose", "annotation", "slide", "figure"))
       .tx_stop("slot '", nm, "': `emit` = '", r$emit, "' is not a generator stage")
     if (!tx_empty(r$ground) && !r$ground %in% names(TX_PALETTE))
       .tx_stop("slot '", nm, "': `ground` = '", r$ground, "' is in no TX_PALETTE row")
@@ -90,6 +92,17 @@ tx_check_grids <- function() {
       .tx_stop("slot '", nm, "': '", v, "' is not one of the ", length(BS_DARK_VARS),
                " properties bootstrap ", BS_VERSION, " emits in dark mode")
   }
+
+  # --- the figure roles ---------------------------------------------------------------------------
+  # WARNING: a chart is drawn in the LIGHT literals and rewritten literal by literal into its custom
+  #   property (R/figures.R), so a light hex names ONE role. Two roles may share it only if they share
+  #   the dark one too, or a chart's colour would follow the wrong role in dark mode.
+  fig <- tx_where(TX_SLOTS, "emit", "figure")
+  lit <- toupper(vapply(fig, tx_value, character(1), mode = "light"))
+  drk <- toupper(vapply(fig, tx_value, character(1), mode = "dark"))
+  for (h in unique(lit[duplicated(lit)])) if (length(unique(drk[lit == h])) > 1L)
+    .tx_stop("figure slots ", paste(names(fig)[lit == h], collapse = ", "), " share the light hex ", h,
+             " but not the dark one: a chart drawn in ", h, " could not tell them apart")
 
   # --- TX_BRAND -----------------------------------------------------------------------------------
   for (nm in names(TX_BRAND)) {
