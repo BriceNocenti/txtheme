@@ -95,8 +95,12 @@ local function inline(img)
   local label = img.attributes['fig-alt'] or img.attributes['alt'] or pandoc.utils.stringify(img.caption)
   local aria = 'role="img"'
   if label and label ~= '' then aria = aria .. ' aria-label="' .. attr_escape(label) .. '"' end
-  svg = svg:gsub('^<svg ', '<svg ' .. aria .. ' ', 1)
-  return pandoc.RawInline('html', svg)
+  -- DESIGN: the root's own role and aria-label give way to these: a tag with an attribute twice
+  --   keeps the first, so a file's stale label would win over the slide's alt text.
+  local open = svg:match('^<svg[^>]*>')
+  local root = open:gsub('%s+role="[^"]*"', ''):gsub('%s+aria%-label="[^"]*"', '')
+  root = root:gsub('^<svg ', '<svg ' .. aria .. ' ', 1)
+  return pandoc.RawInline('html', root .. svg:sub(#open + 1))
 end
 
 -- Two passes, in order: the threshold is read from the front matter before any image is seen

@@ -362,6 +362,12 @@
    theme_tx("diapo") and enlarged to a set height, so its text keeps the slide's proportion. */
 .reveal svg.tx-fig { display: block; height: 12em; width: auto; max-width: 100%; margin: 0; }
 .reveal .tx-figure figcaption { font-size: .5em; color: var(--tx-slide-muted); }
+/* A figure alone on a one-off slide (`###`, mdbooks-presentation): the title says what it shows, the
+   caption is its alt text, and it takes the slide's free height instead of the 12em of a figure among
+   cards. */
+.reveal .tx-corps > .tx-figure-pleine { flex: 1; min-height: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.reveal .tx-figure-pleine > :is(p, figure) { flex: 1; min-height: 0; margin: 0; display: flex; align-items: center; justify-content: center; }
+.reveal .tx-figure-pleine :is(img, svg.tx-fig) { height: 100%; max-height: 100%; width: auto; max-width: 100%; }
 
 /* -- a part slide: the number, the title over a short rule, the session line at the foot -------- */
 .reveal .slides section.tx-partie.present { display: flex !important; flex-direction: column; justify-content: center; top: 0 !important; height: 100%; padding: 0 1.4em; text-align: left; }
