@@ -365,3 +365,7 @@ main table.table:not(.tabxplor-tab) > tbody > tr:nth-child(even) > * { --bs-tabl
 /* A chart inlined by figures.lua (txtheme::tx_save_svg(), tx_knitr_figures()): an SVG whose colours
    follow the mode, shown at its own size and never wider than the column. */
 svg.tx-fig { display: block; max-width: 100%; height: auto; margin: .5em auto; }
+
+/* The bibliography citations.lua generates (csl/brice-cours.csl): one entry per paragraph, a
+   hanging indent so the author's name leads each line, the spacing of a list. */
+#refs .csl-entry { padding-left: 1.5em; text-indent: -1.5em; margin-bottom: .35em; }

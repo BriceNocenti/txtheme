@@ -105,3 +105,74 @@ test_that("figures.lua inlines a marked SVG with its alternative text, and nothi
   expect_match(pandoc_lua(sprintf("![x](%s)", file.path(dir, "absent.svg")), f), "<img", fixed = TRUE)
 })
 
+
+# --- citations.lua: [@clé] from a CSL-JSON file (txtheme-references), never from Zotero here ----
+
+cite_page <- function(body, refs = normalizePath("fixtures/references.json")) {
+  skip_without_source()
+  f <- file.path(src_root(), "_extensions/txtheme/citations.lua")
+  pandoc_lua(c("---", paste0("txtheme-references: ", refs), "---", "", body), f)
+}
+cits <- function(html) {
+  m <- regmatches(html, gregexpr('<span class="reference citation"[^>]*>.*?</span>(?=[ .<]|$)', html, perl = TRUE))[[1]]
+  gsub("<[^>]+>", "", m)
+}
+
+test_that("citations.lua: full at first mention, Ibid. within a section, op. cit. across one", {
+  html <- cite_page(c("## Un", "", "A [@dupont-2017-livre, p. 12]", "", "B [@dupont-2017-livre, p. 13]",
+                      "", "## Deux", "", "C [@dupont-2017-livre, p. 14]"))
+  expect_equal(cits(html), c("Jean Dupont, Un livre. Avec un sous-titre, Paris, PUF, 2017, p. 12",
+                             "Ibid., p. 13", "Jean Dupont, Un livre, op. cit., p. 14"))
+  expect_match(html, 'class="reference citation" data-cites="dupont-2017-livre"', fixed = TRUE)
+})
+
+test_that("citations.lua: a folded correction does not take the first mention of the text", {
+  html <- cite_page(c("## Un", "", "::: solution", "Corrigé [@martin-1955-classique, chap. 2]", ":::", "",
+                      "Texte [@martin-1955-classique, p. 3]"))
+  expect_equal(cits(html), c("Pierre Martin, Le classique [1955], Paris, Gallimard, 1990, chap. 2",
+                             "Pierre Martin, Le classique [1955], Paris, Gallimard, 1990, p. 3"))
+})
+
+test_that("citations.lua: cross-references and anchors, one period after Ibid.", {
+  html <- cite_page(c("Voir @sec-x et [@dupont-2017-livre#un-passage, p. 2]. Puis [@dupont-2017-livre, p. 2]."))
+  expect_match(html, '<span class="citation" data-cites="sec-x">@sec-x</span>', fixed = TRUE)
+  expect_match(html, 'data-cites="dupont-2017-livre">Jean Dupont', fixed = TRUE)
+  expect_match(html, "<em>Ibid.</em></span></p>", fixed = TRUE)  # « Ibid.. » would be a bug
+})
+
+test_that("citations.lua: the bibliography is generated, sorted, in the house form", {
+  html <- cite_page(c("A [@martin-1955-classique] et [@durand-2020-article] et [@dupont-2017-livre]."))
+  expect_match(html, '<h2 class="unnumbered" id="bibliographie">Bibliographie</h2>', fixed = TRUE)
+  bib <- regmatches(html, gregexpr('class="csl-entry"[^>]*>.*?</div>', html))[[1]]
+  bib <- trimws(gsub("<[^>]+>|class=\"csl-entry\"[^>]*>", "", bib))
+  expect_equal(bib, c("Dupont, Jean (2017), Un livre. Avec un sous-titre, Paris, PUF.",
+                      "Durand, Ana, et Petit, Luc (2020), « Un article : la suite », Revue de test, vol. 3, n° 2.",
+                      "Martin, Pierre ([1955] 1990), Le classique, Paris, Gallimard."))
+  # a page's own ::: {#refs} takes it, and no heading is added
+  html <- cite_page(c("A [@dupont-2017-livre].", "", "## Lectures", "", "::: {#refs}", ":::"))
+  expect_no_match(html, "Bibliographie")
+  expect_match(html, '<div id="refs" class="references csl-bib-body"')
+})
+
+test_that("citations.lua: a page without citation is untouched; an unknown key stops the render", {
+  skip_without_source()
+  f <- file.path(src_root(), "_extensions/txtheme/citations.lua")
+  expect_equal(pandoc_lua(c("## Un", "", "Voir @sec-x."), f),
+               pandoc_lua(c("## Un", "", "Voir @sec-x."), file.path(src_root(), "_extensions/txtheme/liens.lua")))
+  expect_match(cite_page("A [@inconnu-2000-x]."), "absente.*@inconnu-2000-x")
+})
+
+test_that("brice-cours.csl keeps brice-diapos' citation part (mdbooks), its bibliography aside", {
+  skip_without_source()
+  diapos <- path.expand("~/github/mdbooks/src/mdbooks/assets/csl/brice-diapos.csl")
+  skip_if_not(file.exists(diapos), "no mdbooks checkout")
+  part <- function(f) {
+    x <- paste(readLines(f, encoding = "UTF-8"), collapse = "\n")
+    x <- sub("(?s)^.*?</info>", "", x, perl = TRUE)                  # the style's own identity
+    x <- gsub("(?s)<!--.*?-->", "", x, perl = TRUE)
+    x <- gsub("(?s)\\s*<macro name=\"bib-.*?</macro>", "", x, perl = TRUE)
+    x <- gsub("(?s)\\s*<bibliography.*?</bibliography>", "", x, perl = TRUE)
+    gsub("\\s+", " ", x)
+  }
+  expect_identical(part(file.path(src_root(), "_extensions/txtheme/csl/brice-cours.csl")), part(diapos))
+})

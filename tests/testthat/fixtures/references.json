@@ -1,0 +1,79 @@
+[
+ {
+  "id": "dupont-2017-livre",
+  "type": "book",
+  "author": [
+   {
+    "family": "Dupont",
+    "given": "Jean"
+   }
+  ],
+  "title": "Un livre. Avec un sous-titre",
+  "title-short": "Un livre",
+  "publisher": "PUF",
+  "publisher-place": "Paris",
+  "issued": {
+   "date-parts": [
+    [
+     "2017"
+    ]
+   ]
+  }
+ },
+ {
+  "id": "martin-1955-classique",
+  "type": "book",
+  "author": [
+   {
+    "family": "Martin",
+    "given": "Pierre"
+   }
+  ],
+  "title": "Le classique",
+  "publisher": "Gallimard",
+  "publisher-place": "Paris",
+  "original-date": {
+   "date-parts": [
+    [
+     "1955"
+    ]
+   ]
+  },
+  "issued": {
+   "date-parts": [
+    [
+     "1990"
+    ]
+   ]
+  },
+  "collection-title": "Folio",
+  "ISBN": "978-2-07-000000-0"
+ },
+ {
+  "id": "durand-2020-article",
+  "type": "article-journal",
+  "author": [
+   {
+    "family": "Durand",
+    "given": "Ana"
+   },
+   {
+    "family": "Petit",
+    "given": "Luc"
+   }
+  ],
+  "title": "Un article : la suite",
+  "title-short": "Un article",
+  "container-title": "Revue de test",
+  "volume": "3",
+  "issue": "2",
+  "issued": {
+   "date-parts": [
+    [
+     "2020"
+    ]
+   ]
+  },
+  "DOI": "10.0000/test"
+ }
+]

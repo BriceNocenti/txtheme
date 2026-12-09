@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" default-locale="fr-FR" page-range-format="expanded" demote-non-dropping-particle="never">
+  <info>
+    <title>Brice (pages de cours)</title>
+    <id>http://www.zotero.org/styles/brice-cours</id>
+    <link href="http://www.zotero.org/styles/brice-cours" rel="self"/>
+    <link href="http://www.zotero.org/styles/brice-diapos" rel="template"/>
+    <author>
+      <name>Brice Nocenti</name>
+    </author>
+    <category citation-format="note"/>
+    <category field="social_science"/>
+    <summary>Pages de cours (txtheme) : dans le texte, la forme des diapos (brice-diapos), complète à la première mention, puis Prénom Nom, titre court, op. cit. ; Ibid. dans la même section. Bibliographie : Nom, Prénom ([année originale] année), Titre, Lieu, Éditeur.</summary>
+    <updated>2026-12-09T00:00:00+00:00</updated>
+    <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
+  </info>
+  <!-- The citation part (locale, macros, <citation>) is a COPY of mdbooks' brice-diapos.csl:
+       txtheme's test-citations.R keeps them identical. In-text on purpose: a note style would
+       turn every citation into a footnote. The position (first, subsequent, ibid) is the
+       filter's (citations.lua): it numbers the citations by section, so that Ibid. never
+       crosses one. The bibliography below is this style's own. -->
+  <locale xml:lang="fr">
+    <terms>
+      <term name="cited">op. cit.</term>
+      <term name="ibid">ibid.</term>
+      <term name="in">dans</term>
+      <term name="and">et</term>
+      <term name="et-al">et al.</term>
+      <term name="page" form="short">
+        <single>p.</single>
+        <multiple>p.</multiple>
+      </term>
+      <term name="chapter" form="short">
+        <single>chap.</single>
+        <multiple>chap.</multiple>
+      </term>
+      <term name="note" form="short">
+        <single>n.</single>
+        <multiple>n.</multiple>
+      </term>
+      <term name="editor" form="short">
+        <single>dir.</single>
+        <multiple>dir.</multiple>
+      </term>
+      <term name="container-author" form="short">
+        <single>dir.</single>
+        <multiple>dir.</multiple>
+      </term>
+      <term name="volume" form="short">vol.</term>
+      <term name="issue" form="short">n°</term>
+      <term name="page-range-delimiter">-</term>
+    </terms>
+  </locale>
+  <!-- Prénom Nom, Prénom Nom et Prénom Nom; from six on, the first and et al. -->
+  <macro name="author">
+    <names variable="author">
+      <name and="text" delimiter=", " delimiter-precedes-last="never" et-al-min="6" et-al-use-first="3"/>
+      <et-al font-style="italic"/>
+      <label form="short" prefix=" (" suffix=")"/>
+      <substitute>
+        <names variable="editor"/>
+        <names variable="translator"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="container-editors">
+    <choose>
+      <if variable="container-author">
+        <names variable="container-author">
+          <name and="text" delimiter=", " delimiter-precedes-last="never" et-al-min="6" et-al-use-first="3"/>
+          <et-al font-style="italic"/>
+        </names>
+      </if>
+      <else>
+        <names variable="editor">
+          <name and="text" delimiter=", " delimiter-precedes-last="never" et-al-min="6" et-al-use-first="3"/>
+          <et-al font-style="italic"/>
+          <label form="short" prefix=" (" suffix=")"/>
+        </names>
+      </else>
+    </choose>
+  </macro>
+  <!-- the title, then the original date in brackets when Zotero has it -->
+  <macro name="title">
+    <group delimiter=" ">
+      <choose>
+        <if type="book thesis report graphic motion_picture song map" match="any">
+          <text variable="title" font-style="italic"/>
+        </if>
+        <else>
+          <text variable="title" quotes="true"/>
+        </else>
+      </choose>
+      <date variable="original-date" prefix="[" suffix="]">
+        <date-part name="year"/>
+      </date>
+    </group>
+  </macro>
+  <macro name="title-short">
+    <choose>
+      <if type="book thesis report graphic motion_picture song map" match="any">
+        <text variable="title" form="short" font-style="italic"/>
+      </if>
+      <else>
+        <text variable="title" form="short" quotes="true"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="container">
+    <choose>
+      <if type="chapter entry-dictionary entry-encyclopedia paper-conference" match="any">
+        <group delimiter=" ">
+          <text term="in"/>
+          <group delimiter=", ">
+            <text macro="container-editors"/>
+            <text variable="container-title" font-style="italic"/>
+          </group>
+        </group>
+      </if>
+      <else-if type="article-journal article-magazine article-newspaper webpage post post-weblog" match="any">
+        <text variable="container-title" font-style="italic"/>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="volume-issue">
+    <choose>
+      <if type="article-journal article-magazine" match="any">
+        <group delimiter=", ">
+          <group delimiter="&#160;">
+            <text term="volume" form="short"/>
+            <text variable="volume"/>
+          </group>
+          <group delimiter="&#160;">
+            <text term="issue" form="short"/>
+            <text variable="issue"/>
+          </group>
+        </group>
+      </if>
+    </choose>
+  </macro>
+  <!-- Lieu, Éditeur; a thesis: its genre and university; a report: place, institution, genre -->
+  <macro name="publication">
+    <choose>
+      <if type="thesis">
+        <group delimiter=", ">
+          <text variable="genre"/>
+          <text variable="publisher"/>
+        </group>
+      </if>
+      <else-if type="report">
+        <group delimiter=", ">
+          <text variable="publisher-place"/>
+          <text variable="publisher"/>
+          <text variable="genre"/>
+        </group>
+      </else-if>
+      <else-if type="book chapter entry-dictionary entry-encyclopedia paper-conference graphic map" match="any">
+        <group delimiter=", ">
+          <text variable="publisher-place"/>
+          <text variable="publisher"/>
+        </group>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="date">
+    <choose>
+      <if type="article-newspaper webpage post post-weblog" match="any">
+        <date variable="issued" form="text"/>
+      </if>
+      <else>
+        <date variable="issued">
+          <date-part name="year"/>
+        </date>
+      </else>
+    </choose>
+  </macro>
+  <macro name="locator">
+    <group delimiter="&#160;">
+      <label variable="locator" form="short"/>
+      <text variable="locator"/>
+    </group>
+  </macro>
+  <macro name="online">
+    <choose>
+      <if type="webpage post post-weblog" match="any">
+        <text variable="URL" prefix="&lt;" suffix="&gt;"/>
+      </if>
+    </choose>
+  </macro>
+  <!-- === Bibliography only ================================================= -->
+  <!-- Nom, Prénom, Nom, Prénom, et Nom, Prénom: every author, in sort order -->
+  <macro name="bib-author">
+    <names variable="author">
+      <name name-as-sort-order="all" sort-separator=", " and="text" delimiter=", " delimiter-precedes-last="always"/>
+      <label form="short" prefix=" (" suffix=")"/>
+      <substitute>
+        <names variable="editor"/>
+        <names variable="translator"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="bib-editors">
+    <names variable="editor">
+      <name name-as-sort-order="all" sort-separator=", " and="text" delimiter=", " delimiter-precedes-last="always"/>
+      <label form="short" prefix=" (" suffix=")"/>
+    </names>
+  </macro>
+  <!-- (2005), or ([2005] 2020) for a later edition -->
+  <macro name="bib-year">
+    <group prefix="(" suffix=")" delimiter=" ">
+      <date variable="original-date" prefix="[" suffix="]">
+        <date-part name="year"/>
+      </date>
+      <date variable="issued">
+        <date-part name="year"/>
+      </date>
+    </group>
+  </macro>
+  <macro name="bib-title">
+    <choose>
+      <if type="book thesis report graphic motion_picture song map dataset" match="any">
+        <text variable="title" font-style="italic"/>
+      </if>
+      <else>
+        <text variable="title" quotes="true"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="bib-container">
+    <choose>
+      <if type="chapter entry-dictionary entry-encyclopedia paper-conference" match="any">
+        <group delimiter=" ">
+          <text term="in"/>
+          <group delimiter=", ">
+            <text macro="bib-editors"/>
+            <text variable="container-title" font-style="italic"/>
+          </group>
+        </group>
+      </if>
+      <else-if type="article-journal article-magazine article-newspaper webpage post post-weblog" match="any">
+        <text variable="container-title" font-style="italic"/>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="bib-pages">
+    <choose>
+      <if type="chapter article-journal article-magazine article-newspaper paper-conference" match="any">
+        <group delimiter="&#160;">
+          <label variable="page" form="short"/>
+          <text variable="page"/>
+        </group>
+      </if>
+    </choose>
+  </macro>
+  <macro name="bib-online">
+    <choose>
+      <if type="webpage post post-weblog dataset" match="any">
+        <text variable="URL"/>
+      </if>
+    </choose>
+  </macro>
+  <citation>
+    <layout delimiter=" ; ">
+      <choose>
+        <if position="ibid-with-locator">
+          <group delimiter=", ">
+            <text term="ibid" text-case="capitalize-first" font-style="italic"/>
+            <text macro="locator"/>
+          </group>
+        </if>
+        <else-if position="ibid">
+          <text term="ibid" text-case="capitalize-first" font-style="italic"/>
+        </else-if>
+        <else-if position="subsequent">
+          <group delimiter=", ">
+            <text macro="author"/>
+            <text macro="title-short"/>
+            <text term="cited" font-style="italic"/>
+            <text macro="locator"/>
+          </group>
+        </else-if>
+        <else>
+          <group delimiter=", ">
+            <text macro="author"/>
+            <text macro="title"/>
+            <text macro="container"/>
+            <text macro="volume-issue"/>
+            <text macro="publication"/>
+            <text macro="date"/>
+            <text macro="locator"/>
+            <text macro="online"/>
+          </group>
+        </else>
+      </choose>
+    </layout>
+  </citation>
+  <bibliography entry-spacing="0">
+    <sort>
+      <key macro="bib-author"/>
+      <key variable="issued"/>
+    </sort>
+    <layout suffix=".">
+      <group delimiter=", ">
+        <group delimiter=" ">
+          <text macro="bib-author"/>
+          <text macro="bib-year"/>
+        </group>
+        <text macro="bib-title"/>
+        <text macro="bib-container"/>
+        <text macro="volume-issue"/>
+        <text macro="publication"/>
+        <text macro="bib-pages"/>
+        <text macro="bib-online"/>
+      </group>
+    </layout>
+  </bibliography>
+</style>

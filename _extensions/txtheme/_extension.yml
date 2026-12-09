@@ -24,9 +24,11 @@
 #   switch into the band, and is `include-after-body` because that element is created by Quarto's
 #   own after-body handler and appended to `<body>`. All three have to be scripts: no stylesheet can
 #   re-parent a node, and no filter sees a node that does not exist at render time.
-# WARNING: the format's three filters do not style anything. `renvoi.lua` writes a
+# WARNING: the format's filters do not style anything. `renvoi.lua` writes a
 #   `[texte]{.renvoi seance=1 ref=sec-x}` span as « texte (séance 1) », or as a live « (Section 1.1) »
-#   in a book whose metadata says `livre: true`; `liens.lua` makes every http(s) link open in a new
+#   in a book whose metadata says `livre: true`; `citations.lua` renders `[@clé, p. N]` from Zotero
+#   (through `mdbooks-presentation csl`) in the style csl/brice-cours.csl and appends the
+#   bibliography; `liens.lua` makes every http(s) link open in a new
 #   tab, which Quarto's own option cannot do on a page opened offline; `auteur.lua` moves the author
 #   of a page without `title:` from above its H1 to a line under it (see each file). They ride here
 #   because this format is the one both a session page and the course book use.
@@ -60,6 +62,7 @@ contributes:
         - txtheme-toggle.html
       filters:
         - renvoi.lua
+        - citations.lua
         - liens.lua
         - auteur.lua
         - tableaux.lua
