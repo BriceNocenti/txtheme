@@ -10,9 +10,23 @@ ROLE: `include-after-body` of the revealjs format. It does NOT replace reveal.js
 KEY CONSTRAINTS:
   - The layout is the teacher's choice (design plate and checkpoints of 2026-11-08): notes on the
     left, like the slide (its numbered title, its cards, a bullet at every level) with the notes;
-    what the room sees carries an accent bar. On the right the clock and the timer, both large,
-    then the slide on screen and the next one at the same 16:9 size, the time panel taking what is
-    left. The notes' size is adjustable (A-/A+, keys + and -), kept in the browser.
+    what the room sees carries an accent bar. On the right, in a flex column of its own, the clock,
+    the gap to the plan and the timer on one line, then the slide on screen and the next one, both
+    16:9. The time panel takes what the slides leave and never less than its content: centred in a
+    panel too low for it, the clock was cut in half (a window low for its width, 1536x864). When
+    the column is too low, the slides narrow (`apercus`), and a preview may go under reveal.js's
+    0.2 scale (`minScale`, lowered in the previews). The notes' size is adjustable (A-/A+, keys +
+    and -), kept in the browser.
+  - The plan's clock is the view's own (the plugin's timer, hidden, knows neither a pause nor a
+    delayed start), kept in the deck's window so that a reopened view keeps it. Leaving the title
+    slide starts it; coming back to it stops it at zero; « Pause » freezes it until a click or a
+    slide change; « recaler » restarts it at the planned start of the segment in course.
+  - The gap to the plan reads `data-plan*` (mdbooks-presentation: on the `#` and `## N.N` headings
+    that open a segment of the plan, minutes from the first part's start), at the segments'
+    boundaries only, never per slide: max(entry - planned start, now - planned end) for the
+    furthest segment entered, entered after ENTREE_MS in it (a jump ahead by mistake moves
+    nothing; a look back changes nothing). Blue within MARGE minutes, green ahead, red behind.
+    A deck without `data-plan` shows the clock and the timer only.
   - ONE path for every move, the plugin's own: the view's keys and buttons go to the current
     PREVIEW (`triggerKey`, `next`, `slide`, `togglePause` by postMessage), which moves at once; the
     plugin carries its state to the projected window. Called directly, the projected window's API
@@ -25,7 +39,7 @@ KEY CONSTRAINTS:
   - A paused (black) screen ignores the navigation keys: the view says so in a banner. The ⟳ button
     puts the room and both previews back on the view's slide, unpaused, out of the overview.
   - The plugin resets its timer on ANY click inside `.speaker-controls-time`: everything of ours in
-    that panel sits in a wrapper that stops the click, the « remettre à zéro » link alone passing.
+    that panel sits in a wrapper that stops the click, the reset link alone passing.
     Its timer writes into the FIRST `.hours-value` of that panel: the `.timer` stays before the
     hidden pacing block.
   - Two switches. The general one, txtheme's own (the sun and the moon as masks, in `--highlight`),
@@ -49,6 +63,12 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
   var SUN = "M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708";
   var MOON = "M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278";
   var NAV_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", " ", "Home", "End"];
+  // DESIGN: the margin around the plan, in minutes (the teacher, 2026-12-07): blue within it, green
+  //   ahead beyond it, red behind beyond it.
+  var MARGE = 5;
+  // A segment of the plan counts as entered once the view has stayed in it this long: a jump ahead
+  //   by mistake (the plan, an arrow) moves nothing.
+  var ENTREE_MS = 20000;
 
   // A preview (or any deck) takes the mode it is told.
   window.addEventListener("message", function (ev) {
@@ -59,7 +79,14 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     if (b && document.documentElement.getAttribute("data-theme") !== d.mode) b.click();
   });
   window.txthemePresenterReceiver = RECEIVER;
-  if (RECEIVER) return;
+  if (RECEIVER) {
+    // DESIGN: a preview may be under 400 px wide (a low or narrow window); reveal.js stops at a
+    //   scale of 0.2, about 400 px for a 1920 px deck, and crops the slide beyond.
+    var small = function () { if (window.Reveal && window.Reveal.configure) window.Reveal.configure({ minScale: 0.05 }); };
+    if (window.Reveal && window.Reveal.isReady && window.Reveal.isReady()) small();
+    else window.addEventListener("load", function () { if (window.Reveal) window.Reveal.on("ready", small); small(); });
+    return;
+  }
 
   function mask(path) {
     return "url(\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='" + path + "'/></svg>") + "\")";
@@ -68,8 +95,7 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
   var CSS = [
     "html, body { margin: 0; height: 100%; }",
     "body.tx-pv { box-sizing: border-box; display: grid; gap: 14px; padding: 14px; height: 100vh; overflow: hidden;",
-    "  grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); grid-template-rows: minmax(0, 1fr) auto auto;",
-    "  grid-template-areas: 'n t' 'n c' 'n s';",
+    "  grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'n d';",
     "  font-family: 'DejaVu Sans', 'Segoe UI', Arial, Helvetica, sans-serif; color: var(--r-main-color);",
     "  background: color-mix(in oklch, var(--tx-slide-card-border) 45%, var(--r-background-color)); }",
     "html[data-theme='dark'] body.tx-pv { background: color-mix(in oklch, var(--r-background-color) 72%, black); }",
@@ -82,21 +108,29 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     "#connection-status { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; font-size: 22px;",
     "  background: var(--r-background-color); color: var(--tx-slide-muted); text-align: center; }",
     /* the two slides: one size, 16:9 by the column's width */
-    "#current-slide { grid-area: c; } #upcoming-slide { grid-area: s; }",
-    "#current-slide, #upcoming-slide { display: flex; flex-direction: column; }",
-    "#current-slide iframe, #upcoming-slide iframe { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; display: block;",
+    /* the right column: the time takes what the slides leave, and never less than its content */
+    ".tx-pv-droite { grid-area: d; display: flex; flex-direction: column; gap: 14px; min-height: 0; }",
+    "#current-slide, #upcoming-slide { display: flex; flex-direction: column; flex: none; }",
+    "#current-slide iframe, #upcoming-slide iframe { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; display: block; align-self: center;",
     "  background: var(--r-background-color); }",
     ".tx-pv-etiquette, #upcoming-slide .label { position: static !important; display: block; font-size: 13px; letter-spacing: .06em;",
     "  text-transform: uppercase; color: var(--tx-slide-muted); padding: 8px 16px 5px; background: none; order: -1; }",
     /* the time: clock and timer, both large, side by side; then the slide count and the buttons */
-    ".speaker-controls-time { grid-area: t; display: flex; flex-direction: column; justify-content: center; padding: 12px 18px; }",
-    ".tx-pv-temps { display: flex; flex-direction: column; gap: 14px; height: 100%; justify-content: center; }",
-    ".tx-pv-horloges { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }",
-    ".tx-pv-bloc { display: flex; flex-direction: column; gap: 2px; }",
-    ".tx-pv-bloc.tx-droite { align-items: flex-end; text-align: right; }",
-    ".tx-pv-grand, .tx-pv-bloc .timer { font-size: clamp(30px, 3.4vw, 52px); font-weight: 700; font-variant-numeric: tabular-nums;",
-    "  letter-spacing: .02em; line-height: 1.05; color: var(--r-main-color); }",
-    ".tx-pv-petit { font-size: 13px; color: var(--tx-slide-muted); }",
+    ".speaker-controls-time { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: safe center; padding: 12px 18px;",
+    "  container-type: inline-size; }",
+    ".speaker-controls-time .timer { display: none !important; }",
+    ".tx-pv-temps { display: flex; flex-direction: column; gap: 14px; height: 100%; justify-content: safe center; }",
+    ".tx-pv-horloges { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; }",
+    ".tx-pv-bloc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }",
+    ".tx-pv-bloc.tx-milieu { align-items: center; text-align: center; }",
+    ".tx-pv-bloc.tx-droite { align-items: flex-end; text-align: right; grid-column: 3; }",
+    ".tx-pv-grand { font-size: clamp(18px, calc((100cqw - 40px) / 8.2), 52px); font-weight: 700; font-variant-numeric: tabular-nums;",
+    "  letter-spacing: .02em; line-height: 1.05; color: var(--r-main-color); white-space: nowrap; }",
+    ".tx-pv-plan-minute .tx-pv-grand { font-size: clamp(18px, calc((100cqw - 40px) / 13.2), 52px); }",
+    ".tx-pv-ecart.tx-avance { color: var(--tx-slide-avance); } .tx-pv-ecart.tx-heure { color: var(--tx-slide-heure); }",
+    ".tx-pv-ecart.tx-retard { color: var(--tx-slide-retard); }",
+    ".tx-pv-en-pause .tx-pv-chrono, .tx-pv-en-pause .tx-pv-ecart { opacity: .4; }",
+    ".tx-pv-petit { font-size: 13px; color: var(--tx-slide-muted); white-space: nowrap; }",
     ".tx-pv-petit.reset-button { cursor: pointer; text-decoration: underline; }",
     ".tx-pv-num { font-size: 18px; color: var(--tx-slide-muted); font-variant-numeric: tabular-nums; }",
     ".tx-pv-num b { color: var(--r-main-color); }",
@@ -181,6 +215,18 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
   function stored(key) { try { return store() && store().getItem(key); } catch (e) { return null; } }
   function keep(key, value) { try { if (store()) store().setItem(key, value); } catch (e) { /* refused */ } }
 
+  // The plan's clock, kept in the deck's window so that a view closed and opened again keeps it.
+  //   t0: when the plan's minute 0 was; pause: when the current pause began; pauses: their total;
+  //   k, entree: the furthest segment entered and when (plan time); attente: a segment not yet entered.
+  var PLAN = { t0: null, pause: null, pauses: 0, k: -1, entree: 0, attente: null };
+  // `txthemePlanDecalage` (ms) shifts the plan's clock: captures of « 35 min later » without waiting.
+  function maintenant() { return Date.now() + (window.txthemePlanDecalage || 0); }
+  function ecoule() {
+    if (PLAN.t0 == null) return 0;
+    return (PLAN.pause != null ? PLAN.pause : maintenant()) - PLAN.t0 - PLAN.pauses;
+  }
+  function deux(n) { return (n < 10 ? "0" : "") + n; }
+
   var open0 = window.open;
   window.open = function (url, name) {
     var w = open0.apply(window, arguments);
@@ -241,11 +287,39 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     var time = d.querySelector(".speaker-controls-time");
     var notes = d.querySelector(".speaker-controls-notes");
     var cur = d.getElementById("current-slide"), up = d.getElementById("upcoming-slide");
-    [notes, time, cur, up].forEach(function (p) { if (p) { p.classList.add("tx-pv-panneau"); d.body.appendChild(p); } });
+    // DESIGN: the right column is a flex box of its own, out of the grid's row sizing: the notes,
+    //   on every row, would hand their content's height to the time panel. In it the time panel
+    //   never shrinks below its content (the clock was cut in half when the window was low for
+    //   its width) and the slides give way.
+    var droite = el(d, "div", "tx-pv-droite");
+    [notes, droite, time, cur, up].forEach(function (p) {
+      if (!p) return;
+      if (p !== droite) p.classList.add("tx-pv-panneau");
+      (p === notes || p === droite ? d.body : droite).appendChild(p);
+    });
 
     cur.insertBefore(el(d, "span", "tx-pv-etiquette", "À l’écran"), cur.firstChild);
     var upLabel = up.querySelector(".label");
     if (upLabel) upLabel.textContent = "Slide suivante";
+
+    // The two slides stay 16:9: when the column is too low for them and the time panel, they
+    //   narrow (a wider frame would let reveal.js crop the slide's top).
+    function apercus() {
+      if (w.closed) return;
+      var fr = d.querySelectorAll("#current-slide iframe, #upcoming-slide iframe");
+      if (fr.length < 2) return;
+      // what each panel holds besides its frame (its label), measured: the frames' own heights aside
+      var lab = cur.offsetHeight - fr[0].offsetHeight + up.offsetHeight - fr[1].offsetHeight;
+      var gaps = 2 * parseFloat(w.getComputedStyle(droite).rowGap || "0");
+      // WARNING: the time block's content, from its children: the block itself fills its panel,
+      //   which grows as the slides narrow (a loop).
+      var tps = time.querySelector(".tx-pv-temps"), cs = w.getComputedStyle(time), besoin = 0;
+      Array.prototype.forEach.call(tps.children, function (c) { besoin += c.offsetHeight; });
+      besoin += (tps.children.length - 1) * parseFloat(w.getComputedStyle(tps).rowGap || "0") +
+        parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      var h = Math.min(cur.clientWidth * 9 / 16, (droite.clientHeight - besoin - gaps - lab) / 2);
+      Array.prototype.forEach.call(fr, function (f) { f.style.width = h < cur.clientWidth * 9 / 16 - 1 ? Math.max(0, Math.floor(h * 16 / 9)) + "px" : ""; });
+    }
 
     // Every move goes through the current preview, as the plugin's own keys do.
     function preview() { return d.querySelector("#current-slide iframe"); }
@@ -264,10 +338,37 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     var horloges = el(d, "div", "tx-pv-horloges");
     var bHeure = el(d, "div", "tx-pv-bloc"), horloge = el(d, "span", "tx-pv-grand");
     bHeure.appendChild(horloge);
+    // The timed plan (`data-plan*` on the headings that open its segments, written by
+    //   mdbooks-presentation): each slide carries the last one met forward; the title slide none.
+    var segs = [], segOf = [];
+    R.getSlides().forEach(function (s) {
+      if (s.hasAttribute("data-plan-debut")) {
+        var g = { label: s.getAttribute("data-plan") || "", debut: 60000 * Number(s.getAttribute("data-plan-debut")),
+                  fin: 60000 * Number(s.getAttribute("data-plan-fin")) };
+        var last = segs[segs.length - 1];
+        if (!last || last.label !== g.label || last.debut !== g.debut) segs.push(g);
+      }
+      segOf.push(s.id === "title-slide" ? -1 : segs.length - 1);
+    });
+    var minute = segs.length > 0;
+    if (minute) time.classList.add("tx-pv-plan-minute");
+
+    var ecart = el(d, "span", "tx-pv-grand tx-pv-ecart", "—");
+    var segment = el(d, "span", "tx-pv-petit tx-pv-segment");
+    var bEcart = el(d, "div", "tx-pv-bloc tx-milieu");
+    bEcart.appendChild(ecart);
+    bEcart.appendChild(segment);
+    // WARNING: the plugin's own `.timer` stays here, hidden, BEFORE the pacing block (see above):
+    //   its timer knows neither a pause nor a delayed start, so the chrono shown is the plan's.
+    var chrono = el(d, "span", "tx-pv-grand tx-pv-chrono", "0:00:00");
     var bChrono = el(d, "div", "tx-pv-bloc tx-droite");
+    bChrono.appendChild(chrono);
     bChrono.appendChild(time.querySelector(".timer"));
-    bChrono.appendChild(el(d, "span", "tx-pv-petit reset-button", "remettre à zéro"));
+    var recaler = el(d, "span", "tx-pv-petit reset-button", minute ? "recaler" : "remettre à zéro");
+    recaler.title = minute ? "Repartir de l’heure prévue de la sous-partie en cours : écart à zéro" : "Chrono à zéro";
+    bChrono.appendChild(recaler);
     horloges.appendChild(bHeure);
+    if (minute) horloges.appendChild(bEcart);
     horloges.appendChild(bChrono);
     var num = el(d, "div", "tx-pv-num");
     var outils = el(d, "div", "tx-pv-outils");
@@ -276,6 +377,11 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     var bPlan = button(d, "Plan", "Toutes les diapos : un clic y va", function () { togglePlan(); });
     var bNoir = button(d, "Noir", "Écran noir pour la salle, et retour (B)", function () { send("togglePause"); });
     var bSync = button(d, "⟳", "Remettre la salle et les aperçus sur cette diapo", function () { resync(); });
+    var bPause = button(d, "Pause", "Arrêter le chrono et le compteur, puis les relancer (ou changer de diapo)", function () {
+      if (PLAN.t0 == null) return;
+      if (PLAN.pause != null) reprendre(); else PLAN.pause = maintenant();
+      horlogePlan();
+    });
     var bMoins = button(d, "A−", "Notes plus petites (−)", function () { size(px - 2); });
     var bPlus = button(d, "A+", "Notes plus grandes (+)", function () { size(px + 2); });
     var bDecouple = el(d, "button", "tx-pv-decouple");
@@ -285,12 +391,13 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     bTheme.type = "button";
     bTheme.title = "Mode clair / sombre, ici et à l’écran (T)";
     bTheme.setAttribute("aria-label", bTheme.title);
-    [bPrev, bNext, bPlan, bNoir, bSync, el(d, "span", "tx-pv-espace"), bMoins, bPlus, bDecouple, bTheme]
+    [bPrev, bNext, bPlan, bNoir, bPause, bSync, el(d, "span", "tx-pv-espace"), bMoins, bPlus, bDecouple, bTheme]
       .forEach(function (b) { outils.appendChild(b); });
     temps.appendChild(horloges);
     temps.appendChild(num);
     temps.appendChild(outils);
     time.insertBefore(temps, time.querySelector(".pacing-title") || null);
+    if (w.ResizeObserver) { var ro = new w.ResizeObserver(function () { apercus(); }); ro.observe(droite); ro.observe(temps); }
 
     // The notes panel: the slide's numbered title and its part above the notes; the black-screen
     // banner and the plan over them.
@@ -356,9 +463,68 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
     tick();
     var clock = window.setInterval(function () { if (w.closed) window.clearInterval(clock); else tick(); }, 10000);
 
+    // The plan's clock follows the view's slide. The title slide puts it at zero, stopped; leaving
+    //   it starts the plan at the planned start of the segment reached (0 from the introduction).
+    function demarrer(k) {
+      PLAN.t0 = maintenant() - (k >= 0 ? segs[k].debut : 0);
+      PLAN.pause = null; PLAN.pauses = 0; PLAN.attente = null;
+      PLAN.k = k; PLAN.entree = k >= 0 ? segs[k].debut : 0;
+    }
+    function zero() { PLAN.t0 = null; PLAN.pause = null; PLAN.pauses = 0; PLAN.k = -1; PLAN.attente = null; }
+    function reprendre() { if (PLAN.pause != null) { PLAN.pauses += maintenant() - PLAN.pause; PLAN.pause = null; } }
+    function arrivee(s) {
+      var k = segOf[R.getSlides().indexOf(s)];
+      if (k == null) k = -1;
+      if (s.id === "title-slide") { zero(); return; }
+      if (PLAN.t0 == null) { demarrer(minute ? Math.max(k, 0) : -1); return; }
+      reprendre();
+      // DESIGN: the furthest segment entered is the one read: going back to show a slide again
+      //   changes nothing; a segment further on is entered after ENTREE_MS in it, at its arrival.
+      if (k > PLAN.k) { if (!PLAN.attente || PLAN.attente.k !== k) PLAN.attente = { k: k, t: ecoule() }; }
+      else PLAN.attente = null;
+    }
+    function hms(ms) {
+      var t = Math.max(0, Math.floor(ms / 1000));
+      return Math.floor(t / 3600) + ":" + deux(Math.floor(t / 60) % 60) + ":" + deux(t % 60);
+    }
+    function hm(ms) { var t = Math.round(ms / 60000); return Math.floor(t / 60) + ":" + deux(t % 60); }
+    // The gap, read at the boundaries: ahead or behind at the segment's entry, then later as the
+    //   time spent in it passes its planned length -- max(entry − planned start, now − planned end).
+    function horlogePlan() {
+      if (w.closed) return;
+      if (PLAN.attente && ecoule() - PLAN.attente.t >= ENTREE_MS) {
+        PLAN.k = PLAN.attente.k; PLAN.entree = PLAN.attente.t; PLAN.attente = null;
+      }
+      var t = ecoule(), enPause = PLAN.pause != null;
+      chrono.textContent = hms(t);
+      time.classList.toggle("tx-pv-en-pause", enPause);
+      bPause.textContent = enPause ? "Reprendre" : "Pause";
+      bPause.setAttribute("aria-pressed", String(enPause));
+      if (!minute) return;
+      ecart.classList.remove("tx-avance", "tx-heure", "tx-retard");
+      if (PLAN.t0 == null || PLAN.k < 0) {
+        ecart.textContent = "—";
+        segment.textContent = "plan " + hm(segs[segs.length - 1].fin);
+        return;
+      }
+      var g = segs[PLAN.k];
+      var e = Math.round(Math.max(PLAN.entree - g.debut, t - g.fin) / 60000);
+      ecart.textContent = e === 0 ? "0 min" : (e < 0 ? "\u2212" : "+") + Math.abs(e) + " min";
+      ecart.classList.add(e < -MARGE ? "tx-avance" : e > MARGE ? "tx-retard" : "tx-heure");
+      segment.textContent = (enPause ? "en pause · " : "") + g.label + " · fin " + hm(g.fin);
+    }
+    recaler.addEventListener("click", function () {
+      var s = here || R.getCurrentSlide();
+      if (s.id === "title-slide") zero();
+      else demarrer(minute ? Math.max(segOf[R.getSlides().indexOf(s)], 0) : -1);
+      horlogePlan();
+    });
+    var minuteur = window.setInterval(function () { if (w.closed) window.clearInterval(minuteur); else horlogePlan(); }, 1000);
+
     function where(state) {
       if (!R || w.closed) return;
       var s = slideOf(state);
+      if (s && s !== here) { arrivee(s); here = s; horlogePlan(); }
       here = s;
       num.innerHTML = "diapo <b>" + (R.getSlides().indexOf(s) + 1) + "</b> / " + R.getTotalSlides();
       titre.textContent = "";
@@ -471,6 +637,7 @@ See: dev/design.md section 8.5; mdbooks dev/presentation/architecture.md section
       Array.prototype.forEach.call(d.querySelectorAll("iframe"), function (f) {
         if (!f.dataset.txpv) { f.dataset.txpv = "1"; f.addEventListener("load", function () { window.setTimeout(paint, 300); }); }
       });
+      apercus();
     }).observe(d.body, { childList: true, subtree: true });
     setDeck(wanted());
 

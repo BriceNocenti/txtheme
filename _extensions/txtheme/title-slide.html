@@ -2,7 +2,7 @@ $-- PURPOSE: the title slide of `format: txtheme-revealjs` -- course and session
 $--   title, its subtitle and a rule, then a band at the foot (logo, author and email, programme and year).
 $-- ROLE: a `template-partials` of the revealjs format. It reads the `presentation:` map a session's
 $--   front matter carries (merged by mdbooks-presentation with the course's _presentation.yml):
-$--   `cours`, `seance`, `formation`, `annee`, `logo` (an SVG named or pointed to is inlined by
+$--   `cours`, `partie` (the part of the course a session opens), `seance`, `formation`, `annee`, `logo` (an SVG named or pointed to is inlined by
 $--   diapos.lua, as `presentation-logo-svg`). Without it (a formations_stat deck), the band
 $--   holds the authors and the date, as Quarto's own title slide did.
 $-- KEY CONSTRAINTS:
@@ -15,6 +15,9 @@ $-- See: dev/design.md section 8.5.
 <div class="tx-titre-bloc">
 $if(presentation.cours)$
   <div class="tx-titre-cours">$presentation.cours$</div>
+$endif$
+$if(presentation.partie)$
+  <div class="tx-titre-partie-cours">$presentation.partie$</div>
 $endif$
 $if(presentation.seance)$
   <div class="tx-titre-seance">Séance $presentation.seance$</div>

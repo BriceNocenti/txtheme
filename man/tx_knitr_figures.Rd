@@ -16,12 +16,12 @@ Nothing; called for its effect on knitr's chunk options.
 }
 \description{
 For a knitr / Quarto document in \code{format: txtheme-html} or \code{txtheme-revealjs}: every chunk figure
-is written as an SVG (and a PNG beside it), rewritten as \code{\link[=tx_save_svg]{tx_save_svg()}} does, and inlined by
-txtheme's filter -- the source keeps its chunks, the Markdown its \verb{![](x.svg)}. A chunk that sets
-its own \verb{dev:} (a map in a font only ragg has) keeps it. Also sets \code{\link[=theme_tx]{theme_tx()}} as the session's
-theme.
+is written as an SVG, rewritten as \code{\link[=tx_save_svg]{tx_save_svg()}} does, and inlined by txtheme's filter -- the
+source keeps its chunks, the Markdown its \verb{![](x.svg)}. A chunk that sets its own \verb{dev:} keeps it:
+\verb{#| dev: ragg_png} for a dense scatter (an SVG of thousands of points is heavier than its PNG) or
+a map in a font only ragg has. Also sets \code{\link[=theme_tx]{theme_tx()}} as the session's theme.
 }
 \details{
-Call it once, in the setup chunk. The filter falls back to the PNG for an SVG heavier than
-\code{txtheme-figure-max-ko} (500 by default; a dense scatter).
+Call it once, in the setup chunk. No PNG is written beside a chunk's SVG: a page never goes to
+Word, and the filter only warns about an SVG heavier than \code{txtheme-figure-max-ko} (500 by default).
 }

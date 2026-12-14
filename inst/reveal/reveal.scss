@@ -61,6 +61,7 @@
  *   section.tx-colonnes   the body's cards side by side, two by two (a comparison)
  *   .tx-carte / .tx-marge a statement (bold, ink) and the bullets it heads, in a card
  *   .tx-citation (.src)   a projected quotation, in its own warm card, its source under it
+ *   .tx-src               a source on a statement or a bullet (no parentheses), small and muted, under it
  *   .tx-tabcarte, .tx-champ  a table in a rounded card; its foot (Lecture, Champ, Source, Note, Couleurs)
  *   table.tx-chiffres / .tx-texte, .tx-noms, .tx-vname, .tx-total(-col), .tx-filet-*, .tx-seg, .tx-etoiles  tableaux.lua's structure
  *   .tx-pied              the slide's foot, always shown
@@ -223,6 +224,14 @@
   color: color-mix(in oklch, var(--tx-slide-accent) 18%, transparent); }
 .reveal .tx-citation p { font-size: 1em; line-height: 1.35; margin: 0; }
 .reveal .tx-citation .src { display: block; font-size: .62em; color: var(--tx-slide-muted); margin-top: .7em; }
+/* A source on a statement or a bullet (mdbooks wraps it in .tx-src, without its parentheses, with a « dans » before it
+ * and a « (traduction personnelle) » after it): smaller and muted, under the line's text, inside its bullet, so the eye stays
+ * on what the line says. A block: inline or inline-block, a one-line source floated a full line below the text and a
+ * longer one did not, a gap that changed from bullet to bullet. A reference bullet has none; in a quotation's .src,
+ * already small, it keeps the .src's size. */
+.reveal .tx-carte .tx-src { display: block; margin-top: .2em; font-size: .62em; line-height: 1.35; font-weight: 400;
+  color: var(--tx-slide-muted); }
+.reveal .tx-citation .tx-src { display: inline; font-size: inherit; line-height: inherit; color: inherit; }
 
 /* -- tables: a rounded card, rules for the structure only, the clicked row on top ---------------- */
 /* The contour is an outline drawn over the cells' grounds (an inset shadow would sit under them).
@@ -338,6 +347,8 @@
 .reveal .slides section#title-slide.tx-titre { top: 0 !important; height: 100%; text-align: left; }
 .reveal .tx-titre-bloc { position: absolute; inset: 0; padding: 1.2em 1.4em 3.2em; display: flex; flex-direction: column; justify-content: center; }
 .reveal .tx-titre-cours { font-size: .62em; color: var(--tx-slide-accent); font-weight: 600; margin-bottom: .25em; }
+/* The part of the course a session opens (`presentation: partie:`), between the course and the session. */
+.reveal .tx-titre-partie-cours { font-size: .78em; color: var(--tx-slide-accent); font-weight: 600; margin-bottom: .3em; }
 .reveal .tx-titre-seance { font-size: .95em; color: var(--tx-slide-accent); font-weight: 700; margin-bottom: .45em; }
 .reveal section#title-slide.tx-titre h1.title { font-size: 2.3em; line-height: 1.08; color: var(--tx-slide-title); margin: 0; max-width: 21ch; text-wrap: balance; text-align: left; }
 .reveal section#title-slide.tx-titre .subtitle { font-size: .95em; color: var(--r-main-color); opacity: .85; margin: .7em 0 0; text-align: left; }

@@ -99,7 +99,9 @@ local function inline(img)
   --   keeps the first, so a file's stale label would win over the slide's alt text.
   local open = svg:match('^<svg[^>]*>')
   local root = open:gsub('%s+role="[^"]*"', ''):gsub('%s+aria%-label="[^"]*"', '')
-  root = root:gsub('^<svg ', '<svg ' .. aria .. ' ', 1)
+  -- WARNING: a replacement string reads `%` as a capture: an alt text that says « 58 % » broke the
+  --   render ("invalid use of '%' in replacement string"). Escape it before gsub.
+  root = root:gsub('^<svg ', '<svg ' .. aria:gsub('%%', '%%%%') .. ' ', 1)
   return pandoc.RawInline('html', root .. svg:sub(#open + 1))
 end
 

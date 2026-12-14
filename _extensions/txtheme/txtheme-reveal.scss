@@ -76,6 +76,9 @@ $presentation-heading-font: $font-family-sans-serif;
   --tx-slide-accent: #A10E2F;
   --tx-logo-marque: #A10E2F;
   --tx-fig-serie: #A10E2F;
+  --tx-slide-avance: #58A859;
+  --tx-slide-heure: #3798E6;
+  --tx-slide-retard: #F4524B;
 }
 
 html[data-bs-theme="dark"], body.quarto-dark, [data-theme="dark"], html.dark {
@@ -137,4 +140,7 @@ html[data-bs-theme="dark"], body.quarto-dark, [data-theme="dark"], html.dark {
   --tx-slide-accent: #E3636C;
   --tx-logo-marque: #E3636C;
   --tx-fig-serie: #A10E2F;
+  --tx-slide-avance: #58A859;
+  --tx-slide-heure: #3798E6;
+  --tx-slide-retard: #F4524B;
 }

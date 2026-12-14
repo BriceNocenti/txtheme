@@ -31,6 +31,8 @@ KEY CONSTRAINTS:
     contents, the book's, on the left: the page's own contents move under the chapter being read,
     their first level only, and the margin column goes. So the reader sees the chapters when
     nothing is open, and the sections of the one they are in -- never two tables side by side.
+    The margin's tracks go too: from 768 px the book has its own grid, a fixed sidebar and the
+    text at a page's measure, centred as one group once the text is at its widest.
     webexercises puts its count under that column (webex_book_menu()). A page the book's menu
     does not list keeps its margin column, class dropped. The section being read is marked there
     by this script (follow()), not by quarto.js, which a book opened from disk never runs.
@@ -38,7 +40,7 @@ KEY CONSTRAINTS:
     light/dark switch (txtheme-toggle.html), webexercises' count of exercises -- is therefore in
     the band with no cooperation from its owner: the band shows every child but the contents,
     on one line read bottom to top.
-WARNING: both grids replace Quarto 1.10's own templates (_bootstrap-rules.scss, "page-columns")
+WARNING: the four grids (two for a page, two for a book) replace Quarto 1.10's own templates (_bootstrap-rules.scss, "page-columns")
   with every line name kept: `.column-page`, `.column-screen` and the rest resolve against those
   names. A Quarto that renames them breaks these grids, not the page's text. The margin column
   (`.column-margin`) is not given a place of its own: no course uses it.
@@ -334,6 +336,44 @@ See: dev/design.md §8.4; txtheme-toggle.html, which puts the switch into the ba
    * and the page's contents join the chapter they belong to in the sidebar, under its link, as
    * its first level. The deeper levels stay in the page, where their headings are.              */
   body.txtheme-book #quarto-margin-sidebar { display: none; }
+
+  /* The margin's tracks go with it: Quarto's `floating` grid keeps them reserved, up to 250 px of
+   * blank on the right, and caps the text 50 px under a page's measure. Two grids on QUARTO'S
+   * breakpoints, since the sidebar appears at 992 px; under 768 px Quarto's own grid is full width.
+   * DESIGN: the sidebar is ONE fixed track (Quarto's 250 px), not three minmax segments: those grow
+   *   with the text and share the width with it. Fixed, every pixel above it goes to the text,
+   *   which reaches the page's measure (850px - 3em) before the two outer `1fr` get anything --
+   *   until then each edge is 1em and a gutter; beyond, the group is centred. */
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    body.txtheme-book .page-columns {
+      display: grid;
+      gap: 0;
+      grid-template-columns:
+        [screen-start] 1em
+        [screen-start-inset] minmax(0, 1fr)
+        [page-start page-start-inset body-start-outset body-start] 0.5em
+        [body-content-start] minmax(0, calc(850px - 3em))
+        [body-content-end] 0.5em
+        [body-end body-end-outset page-end-inset page-end] minmax(0, 1fr)
+        [screen-end-inset] 1em [screen-end];
+    }
+  }
+  @media (min-width: 992px) {
+    body.txtheme-book .page-columns {
+      display: grid;
+      gap: 0;
+      grid-template-columns:
+        [screen-start] 1em
+        [screen-start-inset] minmax(0, 1fr)
+        [page-start page-start-inset] 250px
+        [body-start-outset body-start] 1.5em
+        [body-content-start] minmax(0, calc(850px - 3em))
+        [body-content-end] 0.5em
+        [body-end body-end-outset page-end-inset page-end] minmax(0, 1fr)
+        [screen-end-inset] 1em [screen-end];
+    }
+  }
+
   #quarto-sidebar nav.txtheme-book-toc { margin: 0.15rem 0 0.35rem 0.75rem; padding: 0; }
   #quarto-sidebar nav.txtheme-book-toc #toc-title,
   #quarto-sidebar nav.txtheme-book-toc ul ul { display: none; }

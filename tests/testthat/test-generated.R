@@ -151,6 +151,14 @@ test_that("the presentation format carries its title slide, scripts and slide ru
   tpl <- readLines(file.path(src_root(), "_extensions/txtheme/title-slide.html"), warn = FALSE)
   expect_true(any(grepl("presentation-notes-titre", tpl, fixed = TRUE)))
   expect_true(any(grepl("tx-repere-presentateur", tpl, fixed = TRUE)))
+  # the speaker view's gap to the plan: its three colours are slots, read from the deck's sheet
+  scss <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-reveal.scss"), warn = FALSE)
+  for (v in c("--tx-slide-avance", "--tx-slide-heure", "--tx-slide-retard"))
+    expect_true(any(grepl(v, scss, fixed = TRUE)), info = v)
+  pv <- readLines(file.path(src_root(), "_extensions/txtheme/txtheme-presenter.html"), warn = FALSE)
+  for (k in c("tx-pv-ecart", "data-plan-debut", "var(--tx-slide-retard)", "minScale"))
+    expect_true(any(grepl(k, pv, fixed = TRUE)), info = k)
+  expect_false(any(grepl("#[0-9A-Fa-f]{6}\\b", pv)))
 })
 
 

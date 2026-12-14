@@ -1,4 +1,5 @@
-# PURPOSE: read the contrast of an element AS THE BROWSER PAINTS IT, in both modes.
+# PURPOSE: read what the browser PAINTS -- the contrast of an element, in both modes, and which
+#   boxes scroll sideways because their content is wider than the page leaves them.
 # ROLE: the measuring half of screenshot(). contrast() and apca() compute on two hex strings; a page
 #   never states its colours as hex -- a band is `color-mix(in oklch, …)`, a box ground is a
 #   translucent grey laid over another one. This asks Chromium what it resolved, then does the
@@ -10,6 +11,9 @@
 #   - The ground is COMPOSITED: every translucent background from the root down to the element is
 #     laid over the one before, on white when the root paints nothing. Text with alpha is laid over
 #     that ground in turn.
+#   - An overflow is the box's own `scrollWidth - clientWidth`, at a window wide enough for the
+#     text column to reach its maximum width (1225 px and up in a txtheme page): narrower, every
+#     table scrolls sooner or later, and that is not what a document can fix.
 #   - Only `background-color` counts. A ground drawn by an image, a gradient or an inset
 #     `box-shadow` (Bootstrap's table stripes) is not seen, and neither is `opacity`.
 # See: dev/design.md section 10 (the capture engine this reuses).
@@ -93,5 +97,74 @@ measure_contrast <- function(page, selector,
   }
   out <- do.call(rbind, rows)
   print(out, row.names = FALSE)
+  invisible(out)
+}
+
+
+# One row per match: how far its content overflows it, and where it is on the page. The anchor is
+# the nearest exercise, else the nearest section, else the nearest id at all -- Quarto keeps no
+# chunk label in the html, so this is how a row leads back to the source.
+.TX_OVERFLOW_JS <- paste0(
+  "(function (sel) {",
+  "  var els = Array.from(document.querySelectorAll(sel));",
+  "  if (!els.length) return null;",
+  "  function txt(e) { return e ? e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 60) : ''; }",
+  "  return JSON.stringify(els.map(function (el, i) {",
+  "    var a = el.closest('[id^=\"exr-\"]') || el.closest('section[id]') || el.closest('[id]');",
+  "    var t = a ? a.querySelector('.theorem-title, h1, h2, h3, h4, h5, h6') : null;",
+  "    var c = el.querySelector('caption, .tabxplor-caption') ||",
+  "      Array.from(el.querySelectorAll('tbody td, tbody th')).find(function (d) { return txt(d); });",
+  "    return { rang: i + 1, ancre: a ? a.id : '', titre: txt(t), premier_libelle: txt(c),",
+  "             place: el.clientWidth, largeur: el.scrollWidth };",
+  "  }));",
+  "})"
+)
+
+#' Find the boxes that scroll sideways
+#'
+#' Opens a rendered page in headless Chromium and lists the elements `selector` matches whose
+#' content is wider than the box itself -- by default the scroll box tabxplor wraps every html table
+#' in, so: the tables a reader has to scroll to see whole. Each one is located by its nearest
+#' exercise, section or id, and the title found there, since the html keeps no chunk label.
+#'
+#' The window defaults to 1400 px, where the text column of a txtheme page is at its widest: a table
+#' listed there scrolls for every reader. To narrow a tabxplor table, wrap its labels shorter --
+#' `wrap_rows =`, or the chunk option `tab.wrap_rows` for a table that auto-prints.
+#'
+#' @inheritParams screenshot
+#' @param selector A CSS selector; every match is measured.
+#' @return A data frame of the matches that overflow, one row each: `rang` (its rank among all the
+#'   matches), `ancre` (the id it was located by), `titre`, `premier_libelle` (its caption, or its
+#'   first non-empty cell), `place` and `largeur` (the box's width and its content's, in px) and
+#'   `deborde`, the difference. Printed as it is measured; zero rows when nothing overflows.
+#' @examples
+#' \dontrun{
+#' measure_overflow("_site/cours/M2S1/M2S1_04.html")
+#' }
+#' @export
+measure_overflow <- function(page, selector = ".tx-scrollbox", actions = NULL,
+                             width = 1400, height = 900, delay = 0.5) {
+  .tx_need_chrome()
+  stopifnot(is.character(page), length(page) == 1L,
+            is.character(selector), length(selector) == 1L, nzchar(selector))
+  if (!is.null(actions)) actions <- as.character(actions)
+  url <- .tx_page_url(page)
+
+  b <- chromote::ChromoteSession$new()
+  got <- tryCatch({
+    # DESIGN: one mode only -- a width does not change with the colours.
+    .tx_open(b, url, "light", width, height)
+    if (length(actions)) .tx_act(b, actions)
+    Sys.sleep(delay)
+    .tx_eval(b, sprintf("%s(%s)", .TX_OVERFLOW_JS, .tx_js_str(selector)))
+  }, finally = b$close())
+  # WARNING: a selector that finds nothing must STOP, like the two others: an empty answer would
+  #   read as "nothing overflows" on the wrong page.
+  if (is.null(got)) stop("nothing matches ", selector, " on ", page, call. = FALSE)
+  all <- jsonlite::fromJSON(got)
+  all$deborde <- all$largeur - all$place
+  out <- all[all$deborde > 1, , drop = FALSE]
+  message(nrow(out), " of ", nrow(all), " matches overflow at ", width, " px")
+  if (nrow(out)) print(out, row.names = FALSE)
   invisible(out)
 }

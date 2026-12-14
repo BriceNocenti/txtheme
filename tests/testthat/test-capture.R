@@ -132,3 +132,25 @@ test_that("measure_contrast() composites translucent grounds and resolves any co
   expect_equal(r$wcag, round(contrast("#FFFFFF", r$background), 2))
   expect_error(measure_contrast(f, "#absent", mode = "light", delay = 0), "nothing matches")
 })
+
+# measure_overflow() must name the box that scrolls, and only it: a narrow box listed too would
+# send a document's author tweaking tables that fit.
+test_that("measure_overflow() lists the boxes whose content is wider than them, and locates them", {
+  skip_sans_navigateur()
+  f <- tempfile(fileext = ".html")
+  on.exit(unlink(f), add = TRUE)
+  boite <- function(id, w) paste0(
+    "<section id='", id, "'><h2>Titre ", id, "</h2>",
+    "<div class='box' style='width:300px;overflow-x:auto'>",
+    "<table style='width:", w, "px;border-collapse:collapse'><tbody>",
+    "<tr><td style='padding:0'>Libellé ", id, "</td></tr></tbody></table></div></section>")
+  writeLines(c("<!doctype html><html><head><meta charset='utf-8'></head><body style='margin:0'>",
+               boite("large", 500), boite("etroit", 200), "</body></html>"), f)
+  expect_message(r <- measure_overflow(f, ".box", delay = 0), "1 of 2")
+  expect_equal(nrow(r), 1L)
+  expect_identical(r$ancre, "large")
+  expect_identical(r$titre, "Titre large")
+  expect_identical(r$premier_libelle, "Libellé large")
+  expect_equal(r$deborde, 200)
+  expect_error(measure_overflow(f, "#absent", delay = 0), "nothing matches")
+})
