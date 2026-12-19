@@ -27,6 +27,7 @@ tx_json <- function(x, indent = 0L) {
     if (length(x) == 1L) return(tx_json_str(x))
     return(paste0("[", paste(tx_json_str(x), collapse = ", "), "]"))
   }
+  if (!length(x)) return("[]")
   if (is.null(names(x))) {
     inner <- vapply(x, tx_json, character(1), indent = indent + 1L)
     return(paste0("[\n", paste0(pad, "    ", inner, collapse = ",\n"), "\n", pad, "]"))

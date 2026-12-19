@@ -111,6 +111,19 @@ tx_check_grids <- function() {
       .tx_stop("brand role '", nm, "': `colour` = '", TX_BRAND[[nm]]$colour, "' is in no TX_PALETTE row")
   }
 
+  # --- TX_ANNOTATIONS -----------------------------------------------------------------------------
+  # Every spelling names ONE class: a short name that is also another class's long name would make a
+  # reader's normalisation depend on the order it looks the two up.
+  ann_names <- tx_annotation_names()
+  if (anyDuplicated(ann_names))
+    .tx_stop("TX_ANNOTATIONS: a name is given to two classes: ",
+             paste(unique(ann_names[duplicated(ann_names)]), collapse = ", "))
+  for (nm in names(TX_ANNOTATIONS)) {
+    rc <- TX_ANNOTATIONS[[nm]]$rend_comme
+    if (!tx_empty(rc) && !rc %in% names(TX_ANNOTATIONS))
+      .tx_stop("annotation '", nm, "': `rend_comme` = '", rc, "' is in no TX_ANNOTATIONS row")
+  }
+
   # --- TX_TOKENS ----------------------------------------------------------------------------------
   if (!setequal(names(TX_TOKENS), SKYLIGHTING_TOKENS))
     .tx_stop("TX_TOKENS is not skylighting's 31 tokens: missing ",

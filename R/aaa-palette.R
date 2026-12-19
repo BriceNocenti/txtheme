@@ -298,6 +298,37 @@ TX_BRAND <- tx_grid(tx_tribble(
 ))
 
 
+# === SECTION: the annotation class names ==========================================================
+# One row per annotation class a pandoc span names, `[passage]{.court}` -- a fifth vocabulary, the
+# one the prose WRITES, and so the one every reader of a span (txtheme's own CSS, mdbooks' Word and
+# slides, formations_stat's hook, pandoc-span-highlight in the editor) must accept in all its
+# spellings. A class unknown to a reader breaks nothing: it renders with no colour, in silence, which
+# is why this table is emitted (annotations.json) and every repo's tests read it back.
+# long        the historical name: the custom property (`--problematique`), the Word style, the
+#             editor's TextMate scope. Accepted for ever.
+# court       the name new text writes. Short because the editor hides the markup but still wraps
+#             lines counting it. Equal to `long` where the long name is already short.
+# alias       other names read as this class, space-separated; NA for none
+# rend_comme  for a `stat-*` class: the class whose look it borrows; NA for a class of its own
+TX_ANNOTATIONS <- tx_grid(tx_tribble(
+  ~long           , ~court      , ~alias        , ~rend_comme,
+  "problematique" , "prob"      , NA            , NA         ,
+  "resultat"      , "res"       , NA            , NA         ,
+  "structure"     , "struct"    , NA            , NA         ,
+  "reference"     , "ref"       , NA            , NA         ,
+  "concept"       , "concept"   , NA            , NA         ,
+  "terrain"       , "terr"      , NA            , NA         ,
+  "reflexivite"   , "refl"      , NA            , NA         ,
+  "enjeu"         , "enjeu"     , NA            , NA         ,
+  "pertinent"     , "pert"      , "bien good"   , NA         ,
+  "preciser"      , "prec"      , NA            , NA         ,
+  "non"           , "non"       , "erreur error", NA         ,
+  "comment"       , "com"       , NA            , NA         ,
+  "stat-pertinent", "stat-pert" , NA            , "pertinent",
+  "stat-preciser" , "stat-prec" , NA            , "preciser" ,
+  "stat-non"      , "stat-non"  , NA            , "non"
+))
+
 # === SECTION: the syntax tokens ===================================================================
 # One row per skylighting token, all 31 exactly once -- the vocabulary pkgdown's `.scss` styles and
 # pandoc's `.theme` files share, one as two-letter classes, the other as names. That shared

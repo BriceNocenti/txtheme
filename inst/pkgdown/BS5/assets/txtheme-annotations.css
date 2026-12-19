@@ -55,11 +55,15 @@
  * these rules are written once, unscoped, and are correct in either mode. What flipped in the
  * upstream was the elevation surfaces, and adaptation 3 removed those.
  *
- * TWELVE CLASSES, in four groups:
- *   1. argument     .problematique (.prob) . .resultat . .structure
- *   2. theory/data  .reference . .concept . .terrain
- *   3. reflexivity  .reflexivite . .enjeu
- *   4. evaluation   .pertinent (.bien/.good) . .preciser . .non (.erreur/.error) . .comment (.com)
+ * TWELVE CLASSES, in four groups, each by the short name new text writes, then its long name:
+ *   1. argument     .prob (.problematique) . .res (.resultat) . .struct (.structure)
+ *   2. theory/data  .ref (.reference) . .concept . .terr (.terrain)
+ *   3. reflexivity  .refl (.reflexivite) . .enjeu
+ *   4. evaluation   .pert (.pertinent, .bien, .good) . .prec (.preciser) . .non (.erreur, .error)
+ *                   . .com (.comment)
+ * WARNING: every selector names EVERY spelling of its class -- TX_ANNOTATIONS in R/aaa-palette.R,
+ *   emitted as annotations.json, and tests/testthat/test-annotations.R checks it. A spelling left
+ *   out renders with no colour, in silence. The long names are accepted for ever.
  */
 
 /* -- the one annotation that still wears a box ----------------------------------------------------
@@ -71,7 +75,7 @@
  * bottom, where it also stops the descenders sitting on the band's edge.
  * `box-decoration-break: clone` is what makes a note running over several lines get a whole rounded
  * box per line instead of one shape with two rounded ends.                                        */
-.comment, .com {
+.com, .comment {
   background-color:          var(--comment-bg) !important;
   border-radius:             4px;
   padding:                   0.02em 0.2em 0.10em;   /* top | sides | bottom -- see above */
@@ -83,20 +87,20 @@
 
 /* -- group 1: argument -------------------------------------------------------------------------- */
 .prob, .problematique { color: var(--problematique) !important; font-weight: bold; }
-.resultat             { color: var(--resultat)      !important; font-weight: bold; }
-.structure            { color: var(--structure)     !important; font-style: italic; }
+.res, .resultat       { color: var(--resultat)      !important; font-weight: bold; }
+.struct, .structure   { color: var(--structure)     !important; font-style: italic; }
 
 /* -- group 2: theory and data ------------------------------------------------------------------- */
-.reference { color: var(--reference) !important; font-weight: bold; }
-.concept   { color: var(--concept)   !important; font-weight: bold; }
-.terrain   { color: var(--terrain)   !important; font-weight: bold; }
+.ref, .reference { color: var(--reference) !important; font-weight: bold; }
+.concept          { color: var(--concept)   !important; font-weight: bold; }
+.terr, .terrain   { color: var(--terrain)   !important; font-weight: bold; }
 
 /* -- group 3: reflexivity ----------------------------------------------------------------------- */
-.reflexivite { color: var(--reflexivite) !important; font-weight: bold; }
-.enjeu       { color: var(--enjeu)       !important; font-weight: bold; }
+.refl, .reflexivite { color: var(--reflexivite) !important; font-weight: bold; }
+.enjeu               { color: var(--enjeu)       !important; font-weight: bold; }
 
 /* -- group 4: evaluation -- colour plus a distinct underline, never a fill ----------------------- */
-.pertinent, .bien, .good, .stat-pertinent {
+.pert, .pertinent, .bien, .good, .stat-pert, .stat-pertinent {
   color:                     var(--pertinent) !important;
   text-decoration:           underline !important;
   text-decoration-color:     var(--pertinent) !important;
@@ -105,7 +109,7 @@
   text-underline-offset:     4px !important;
 }
 
-.preciser, .stat-prec, .stat-preciser {
+.prec, .preciser, .stat-prec, .stat-preciser {
   text-decoration:           underline !important;
   text-decoration-color:     var(--preciser) !important;
   text-decoration-thickness: 1.5px !important;

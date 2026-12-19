@@ -306,7 +306,7 @@ A chart drawn by R is a picture with fixed colours, made for white paper. An SVG
 
 ### 8.8 Citations: `[@clé]` from Zotero, the bibliography generated
 
-The convention is the library's and mdbooks-presentation's: one BBT key on the quotation's line, `— [@bourdieu-1989-noblesse, p. 201-204]`, never a reference typed by hand, and the bibliography made from what the page cites. A name in a sentence stays a `[Pierre Bourdieu]{.reference}` span.
+The convention is the library's and mdbooks-presentation's: one BBT key on the quotation's line, `— [@bourdieu-1989-noblesse, p. 201-204]`, never a reference typed by hand, and the bibliography made from what the page cites. A name in a sentence stays a `[Pierre Bourdieu]{.ref}` span.
 
 - **`citations.lua`** (html format, after `renvoi.lua`, default slot: measured on Quarto 1.10, the Cites are still there, `when-meta` content is already resolved, and the cross-references it leaves still resolve). A Cite whose id starts with a Quarto cross-reference prefix (`sec-`, `fig-`, `exr-`…) is left to Quarto; `[@clé#ancre]` cites the work.
 - **The works**: `mdbooks-presentation csl <clés>` (Zotero through Better BibTeX, else mdbooks' cache), called only when the page cites something, ~3 s; `$TXTHEME_CSL_CMD` replaces it, the metadata `txtheme-references: f.json` replaces both. An unknown key, or one Zotero cannot check and never cached, stops the render.
@@ -314,6 +314,16 @@ The convention is the library's and mdbooks-presentation's: one BBT key on the q
 - **The output**: a `Span.reference.citation` (blue, bold) with `data-cites`; a rendered citation ending in a period swallows the one typed after it. The bibliography goes into the page's `::: {#refs}`, else under a `## Bibliographie {.unnumbered}` appended at the end; a book gets one per chapter. The page's metadata never carries `bibliography`, `references` or `csl`: Quarto's citeproc would run after the filters and undo the sections.
 - **The style**, `csl/brice-cours.csl`: the citation part is mdbooks' `brice-diapos.csl`, kept identical by `test-filters.R` (the first mention takes Zotero's short title, the rest of the reference in full); the bibliography is its own, « Martin, Olivier ([2005] 2020), *Titre*, Malakoff, A. Colin. », every author in sort order, the pages of a chapter or an article. `#refs .csl-entry` gets a hanging indent (`prose.scss`).
 - **Slides** are mdbooks-presentation's (its own filter, `brice-diapos.csl`); `txtheme-revealjs` does not carry `citations.lua`.
+
+### 8.9 Annotation class names: a short one to write, the long one read for ever
+
+The prose writes `[passage]{.terr}`; `[passage]{.terrain}` still reads the same, everywhere, for ever. The editor (pandoc-span-highlight) hides the span markup but still wraps lines counting it, so the name new text writes is short: `.prob`, `.res`, `.struct`, `.ref`, `.terr`, `.refl`, `.pert`, `.prec`, `.com` (`.concept`, `.enjeu`, `.non` unchanged; `.stat-prec`, `.stat-pert`).
+
+- **The table** is `TX_ANNOTATIONS` (`R/aaa-palette.R`): each class by its long name, which stays the custom property (`--terrain`), the Word style and the editor's TextMate scope; its short name; its aliases (`.bien`, `.erreur`…); for a `stat-*` class, the class whose look it borrows. `zzz-checks.R` refuses a spelling given to two classes.
+- **It is emitted** as `inst/annotations.json` and `_extensions/txtheme/annotations.json`, for readers in four languages. No reader loads it at run time, so that no render depends on finding another repository: each keeps its own list, and its tests compare that list with this file (formations_stat `test-annotations.R`, mdbooks `test_annotation_classes.py`, pandoc-span-highlight `test/classes.test.js`).
+- **Why a test in every repository**: a class a reader does not know breaks nothing. The passage renders with no colour, in silence.
+- **`annotations.scss`** names every spelling in each selector, by hand; `test-annotations.R` checks the source and both generated stylesheets against the table.
+- **What keeps the long name**: an encadré's `couleur="terrain"` (not prose, and the five fixed encadrés are tested on their exact form), and the `.reference` span `citations.lua` writes into the rendered page.
 
 ## 9. What deliberately stays outside
 

@@ -57,6 +57,8 @@ tx_outputs <- function(path = ".", check = FALSE) {
     "inst/pkgdown/BS5/assets/txtheme-annotations.css" = emit_annotations_css(hand("annotations.scss")),
     "inst/pkgdown/BS5/assets/txtheme-prose.css"       = emit_prose_scss(hand("prose.scss"), path),
     "_extensions/txtheme/txtheme-annotations.css"     = emit_annotations_css(hand("annotations.scss")),
+    "inst/annotations.json"                           = emit_annotations_json(),
+    "_extensions/txtheme/annotations.json"            = emit_annotations_json(),
     "_extensions/txtheme/txtheme-prose.css"           = emit_prose_scss(hand("prose.scss"), path),
     "inst/brand/_brand.yml"                           = emit_brand_unified(),
     "inst/brand/_brand-dark.yml"                      = emit_brand_single("dark"),
