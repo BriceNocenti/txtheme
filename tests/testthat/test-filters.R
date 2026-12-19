@@ -121,7 +121,7 @@ cits <- function(html) {
 test_that("citations.lua: full at first mention, Ibid. within a section, op. cit. across one", {
   html <- cite_page(c("## Un", "", "A [@dupont-2017-livre, p. 12]", "", "B [@dupont-2017-livre, p. 13]",
                       "", "## Deux", "", "C [@dupont-2017-livre, p. 14]"))
-  expect_equal(cits(html), c("Jean Dupont, Un livre. Avec un sous-titre, Paris, PUF, 2017, p. 12",
+  expect_equal(cits(html), c("Jean Dupont, Un livre, Paris, PUF, 2017, p. 12",
                              "Ibid., p. 13", "Jean Dupont, Un livre, op. cit., p. 14"))
   expect_match(html, 'class="reference citation" data-cites="dupont-2017-livre"', fixed = TRUE)
 })

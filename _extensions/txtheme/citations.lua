@@ -3,7 +3,8 @@
 -- ROLE: hand-written, contributed by the txtheme-html format (a session page and the book that
 --   gathers the sessions). The convention is the library's and mdbooks-presentation's: one key
 --   on the quotation's line, never a reference typed by hand.
---     - first mention: the full reference; then « Prénom Nom, titre court, op. cit., p. N »;
+--     - first mention: the full reference under Zotero's short title; then « Prénom Nom, titre court,
+--       op. cit., p. N »;
 --       « Ibid. » only within one section (a Header of level 1 to 5; the `######` titles of
 --       blocks do not count), so it never sends the reader back across a heading;
 --     - a citation inside a folded correction (`solution`, `correction`) does not count as the

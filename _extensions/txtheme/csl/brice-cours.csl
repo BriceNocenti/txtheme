@@ -82,13 +82,15 @@
   </macro>
   <!-- the title, then the original date in brackets when Zotero has it -->
   <macro name="title">
+    <!-- The first mention takes Zotero's short title too (the rest of the reference stays full):
+         a slide has no room for a subtitle; the bibliography gives the full title. -->
     <group delimiter=" ">
       <choose>
         <if type="book thesis report graphic motion_picture song map" match="any">
-          <text variable="title" font-style="italic"/>
+          <text variable="title" form="short" font-style="italic"/>
         </if>
         <else>
-          <text variable="title" quotes="true"/>
+          <text variable="title" form="short" quotes="true"/>
         </else>
       </choose>
       <date variable="original-date" prefix="[" suffix="]">
