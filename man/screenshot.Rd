@@ -73,7 +73,7 @@ where it says, and painted nowhere. Open it first with an \code{actions} click.
 \examples{
 \dontrun{
 screenshot("dev/preview_theme.html", "#un-tableau-tabxplor")
-screenshot("_site/cours/M1S1/M1S1_02.html", "table.tabxplor-tab", mode = "dark", scale = 2)
+screenshot("~/.cache/formations_stat/site/cours/M1S1_quanti/M1S1_02.html", "table.tabxplor-tab", mode = "dark", scale = 2)
 screenshot("dev/exercices_types.html", "div.webex-box:has(> div#exr-m1-lecture)",
            actions = c("fill:input.webex-solveme=42", "click:button.webex-check-button"))
 }

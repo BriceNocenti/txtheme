@@ -139,7 +139,7 @@ measure_contrast <- function(page, selector,
 #'   `deborde`, the difference. Printed as it is measured; zero rows when nothing overflows.
 #' @examples
 #' \dontrun{
-#' measure_overflow("_site/cours/M2S1/M2S1_04.html")
+#' measure_overflow("~/.cache/formations_stat/site/cours/M2S1_multi/M2S1_04.html")
 #' }
 #' @export
 measure_overflow <- function(page, selector = ".tx-scrollbox", actions = NULL,
