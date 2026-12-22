@@ -10,7 +10,7 @@
 #     extension of THIS source tree (copied by `quarto add`; mdbooks reads ~/github/txtheme): reinstall
 #     txtheme and run build_theme() first, or the plate shows the previous state.
 #   - Writes only under ~/.cache/txtheme/planche_figures/, plus the one page
-#     ~/Documents/presentation_demo/planche_figures_v2.html (the first plate, which carries the
+#     ~/atelier/presentation_demo/planche_figures_v2.html (the first plate, which carries the
 #     decision, stays beside it).
 #   - Data: forcats::gss_cat, 2014. Every figure is computed, never typed.
 
@@ -23,7 +23,7 @@ stopifnot(file.exists(file.path(src, "R/figures.R")))
 work <- path.expand("~/.cache/txtheme/planche_figures")
 unlink(work, recursive = TRUE)
 dir.create(file.path(work, "shots"), recursive = TRUE)
-out_html <- path.expand("~/Documents/presentation_demo/planche_figures_v2.html")
+out_html <- path.expand("~/atelier/presentation_demo/planche_figures_v2.html")
 shots <- file.path(work, "shots")
 run <- function(cmd, args, wd) {
   old <- setwd(wd); on.exit(setwd(old))
